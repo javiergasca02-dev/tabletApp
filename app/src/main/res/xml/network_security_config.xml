@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 7.1 tiene un almacén de certificados antiguo: se añaden raíces modernas
+  (Let's Encrypt, FNMT para webs de la Administración, Google, Amazon...) para que
+  las webs de datos funcionen. El tráfico sin cifrar solo se usa en la wifi de casa.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/raices_extra" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

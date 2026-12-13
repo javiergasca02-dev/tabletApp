@@ -1,14 +1,18 @@
 package com.tabletcontrol
 
+import android.Manifest
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,27 +21,26 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.tabletcontrol.ui.AccionesPanel
-import com.tabletcontrol.ui.EstadoPanel
 import com.tabletcontrol.ui.PanelScreen
 import com.tabletcontrol.ui.theme.TabletControlTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.Calendar
+
+/** Batería de la tablet (la lee la actividad, la pinta la cabecera). */
+object Bateria {
+    var estado by mutableStateOf(-1 to false)
+}
 
 /**
- * Pantalla única del panel. Es la pantalla de inicio de la tablet:
- * pantalla completa, sin barras, y solo se mantiene encendida en las ventanas de "despierto".
+ * Pantalla única del panel. Es la pantalla de inicio de la tablet: pantalla completa, sin barras,
+ * "atrás" no hace nada y solo se mantiene encendida en los ratos de "despierta".
  */
 class MainActivity : ComponentActivity() {
 
-    private lateinit var prefs: PanelPrefs
-    private var estado by mutableStateOf(EstadoPanel())
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prefs = PanelPrefs(this)
-
-        // Mostrarse encima del bloqueo y encender la pantalla al abrirse (API 25)
         @Suppress("DEPRECATION")
         window.addFlags(
             WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
@@ -45,53 +48,70 @@ class MainActivity : ComponentActivity() {
                 WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
         )
         ocultarBarras()
-        Despertador.programarSiguiente(this)
-
-        // Siendo la pantalla de inicio, "atrás" no hace nada
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = Unit
         })
 
+        PanelServicio.iniciar(this)
+        primerArranque()
+
         val acciones = AccionesPanel(
-            probarDespertar = { Despertador.programarPrueba(this, 60) },
-            mantenerEncendida = { minutos ->
-                prefs.despiertoHasta = System.currentTimeMillis() + minutos * 60_000L
-                actualizar()
+            apagarAlarma = { PanelServicio.iniciar(this, "APAGAR") },
+            posponerAlarma = { PanelServicio.iniciar(this, "POSPONER") },
+            probarAlarma = {
+                val t = System.currentTimeMillis() + 60_000L
+                val alm = Almacen(this)
+                alm.pospuestaA = t
+                alm.pospuestaInstancia = t
+                AlarmaTablet.reprogramar(this)
             },
-            apagarYa = {
-                prefs.despiertoHasta = 0L
-                actualizar()
+            probarEncendido = {
+                Pantalla.dejarApagar(this)
+                val t = System.currentTimeMillis() + 60_000L
+                val am = getSystemService(android.app.AlarmManager::class.java)
+                val pi = android.app.PendingIntent.getBroadcast(
+                    this, 299,
+                    Intent(this, ReceptorAlarma::class.java).setAction(AlarmaTablet.ACCION).putExtra(AlarmaTablet.EXTRA_TIPO, "DESPERTAR"),
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+                )
+                am?.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, t, pi)
             },
+            mantenerEncendida = { m -> Pantalla.despertar(this, m) },
+            apagarYa = { Pantalla.dejarApagar(this); aplicarPantalla() },
+            actualizar = { PanelServicio.iniciar(this, "ACTUALIZAR") },
+            permisos = { pedirPermisos() },
+            bateria = { pedirSinOptimizar() },
             abrirAjustes = { abrir(Intent(Settings.ACTION_SETTINGS)) },
-            elegirInicio = {
-                if (!abrir(Intent(Settings.ACTION_HOME_SETTINGS))) abrir(Intent(Settings.ACTION_SETTINGS))
-            }
+            elegirInicio = { if (!abrir(Intent(Settings.ACTION_HOME_SETTINGS))) abrir(Intent(Settings.ACTION_SETTINGS)) },
+            cerrarAviso = { Panel.cambiar { it.copy(aviso = null) } },
+            probarVoz = { Voz.buenosDias(this) }
         )
 
         setContent {
             TabletControlTheme(darkTheme = true, dynamicColor = false) {
-                PanelScreen(estado = estado, acciones = acciones)
+                val e by Panel.estado.collectAsState()
+                PanelScreen(e, acciones)
             }
         }
 
-        // Comprueba cada 15 s si la pantalla debe seguir encendida y refresca batería
+        // Cada pocos segundos: ¿pantalla encendida o no? brillo, batería
         lifecycleScope.launch {
             while (isActive) {
-                actualizar()
-                delay(15_000L)
+                aplicarPantalla()
+                leerBateria()
+                delay(10_000L)
             }
         }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        actualizar()
+        // Y en cuanto cambie algo importante (alarma, llamada, amanecer)
+        lifecycleScope.launch {
+            Panel.estado.collect { aplicarPantalla() }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         ocultarBarras()
-        actualizar()
+        aplicarPantalla()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -99,33 +119,68 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) ocultarBarras()
     }
 
-    private fun actualizar() {
+    private var ultimoBrillo = -2f
+    private var ultimoEncendida: Boolean? = null
+
+    /** Mantener encendida o dejar que se apague, y el brillo según la hora. */
+    private fun aplicarPantalla() {
+        val e = Panel.actual
         val ahora = System.currentTimeMillis()
-        val despierta = ahora < prefs.despiertoHasta
-        if (despierta) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else {
-            // Sin esta marca, la pantalla se apaga sola según el tiempo de espera de Android
-            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val encendida = ahora < e.despiertoHasta || e.alarma.sonando || e.llamada != null || (BuildConfig.V2 && e.amanecer >= 0f)
+        if (encendida != ultimoEncendida) {
+            if (encendida) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            ultimoEncendida = encendida
         }
-        val (nivel, cargando) = leerBateria()
-        estado = EstadoPanel(
-            bateria = nivel,
-            cargando = cargando,
-            siguienteDespertar = prefs.siguienteProgramado,
-            despiertoHasta = if (despierta) prefs.despiertoHasta else 0L
-        )
+        val hora = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val noche = hora >= 23 || hora < 6
+        val brillo = when {
+            BuildConfig.V2 && e.amanecer >= 0f -> 0.02f + 0.9f * e.amanecer
+            e.alarma.sonando -> 1f
+            // De noche, una llamada o un aviso no deben deslumbrar
+            noche -> 0.08f
+            else -> -1f   // el automático de Android
+        }
+        if (brillo != ultimoBrillo) {
+            window.attributes = window.attributes.apply { screenBrightness = brillo }
+            ultimoBrillo = brillo
+        }
     }
 
-    private fun leerBateria(): Pair<Int, Boolean> {
-        val i = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return -1 to false
+    private fun leerBateria() {
+        val i = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return
         val nivel = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val escala = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-        val estadoCarga = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        val cargando = estadoCarga == BatteryManager.BATTERY_STATUS_CHARGING ||
-            estadoCarga == BatteryManager.BATTERY_STATUS_FULL
-        val porcentaje = if (nivel >= 0 && escala > 0) nivel * 100 / escala else -1
-        return porcentaje to cargando
+        val st = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val cargando = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
+        val pct = if (nivel >= 0 && escala > 0) nivel * 100 / escala else -1
+        if (Bateria.estado != (pct to cargando)) Bateria.estado = pct to cargando
+    }
+
+    /** La primera vez: pedir el calendario y que Android no duerma la app (hace falta tocar la tablet una vez). */
+    private fun primerArranque() {
+        val alm = Almacen(this)
+        if (alm.primerArranqueHecho) return
+        alm.primerArranqueHecho = true
+        pedirPermisos()
+        pedirSinOptimizar()
+    }
+
+    private fun pedirPermisos() {
+        requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 1)
+    }
+
+    @Deprecated("API de permisos clásica: suficiente para un único permiso")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        @Suppress("DEPRECATION")
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        PanelServicio.iniciar(this, "ACTUALIZAR")
+    }
+
+    private fun pedirSinOptimizar() {
+        val pm = getSystemService(PowerManager::class.java) ?: return
+        if (pm.isIgnoringBatteryOptimizations(packageName)) return
+        abrir(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
     }
 
     private fun ocultarBarras() {
@@ -136,9 +191,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun abrir(intent: Intent): Boolean = try {
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        true
-    } catch (e: Exception) {
-        false
-    }
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+    } catch (e: Exception) { false }
 }
