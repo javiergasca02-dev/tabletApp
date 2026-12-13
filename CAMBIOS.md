@@ -1,0 +1,64 @@
+# Registro de cambios
+
+## 13 dic 2026 (noche) — Rediseño para que lo use cualquiera
+
+**Pantalla de la tablet**
+- Todo en **una sola pantalla horizontal**, sin desplazarse. La tablet queda bloqueada en horizontal.
+- El diseño se **ajusta solo** al tamaño real de la pantalla (escala calculada sobre 1024×740), con letra más
+  pequeña pero legible (14 sp el texto normal, 12 sp el secundario).
+- Aspecto nuevo: fondo con degradado suave, tarjetas con borde fino y **un color por sección**
+  (ropa azul, salida naranja, agenda violeta, recordatorios amarillo, finanzas verde, aire turquesa).
+- Cabecera: hora grande, saludo y fecha; **el tiempo ahora** (icono, temperatura, sensación, mín/máx, amanecer
+  y atardecer); próxima alarma y batería.
+- Seis tarjetas fijas: Qué ponerte · Cuándo salir · Agenda · No te olvides · Finanzas · Aire, polen y vivienda.
+- Barra inferior con el estado de Claude, o una pista de uso, y un botón **«?» con la guía**.
+- **Guía de uso** en la propia tablet: sale la primera vez y siempre con el botón «?» o desde el menú.
+- **Tocar la pantalla** la deja encendida 5 minutos más.
+- Menú (mantener pulsada la hora) con textos más claros.
+
+**Noche**
+- Por defecto la pantalla está **apagada por la noche** y se enciende sola a la hora de despertarte.
+- **Rato antes de dormir** (por defecto de 22:00 a 23:30, ajustable o desactivable desde el móvil): la pantalla
+  se enciende tenue con una vista de noche: hora, a qué hora te despierta la alarma, el tiempo y la ropa de mañana,
+  la primera cita, a qué hora salir, recordatorios de mañana y el **resumen financiero del día**.
+- De noche solo encienden la pantalla la alarma y las llamadas (con brillo mínimo).
+
+**Ropa (como RopaTiempo, con grosores)**
+- Escalera de capas de RopaTiempo según la sensación térmica mínima de las horas que pasas fuera:
+  ≥16° manga corta · 12-16 jersey/sudadera fina · 8-12 jersey/sudadera gorda · 4-8 jersey fino + abrigo fino ·
+  0-4 jersey fino + abrigo gordo · <0 todo gordo. Los cinco umbrales se cambian en el móvil.
+- Pantalón corto a partir de 24° sin lluvia; sandalias a partir de 26°; botas si la lluvia es muy probable;
+  gorro por debajo de 2°; paraguas según el umbral de lluvia.
+- Consejo cuando estás justo en el límite: «Si vas a estar parado o a la sombra: …».
+- Dibujos de RopaTiempo: jersey fino/gordo, abrigo fino/gordo, pantalón, corto, zapatillas, botas, sandalias…
+
+**Finanzas (ampliando finanzas_app)**
+- La tarjeta cambia según la hora:
+  - **Avance de la mañana** (5:00-9:00 entre semana): titular y resumen de la noche de tu backend, futuro del S&P,
+    Nikkei, euro/dólar, tus acciones antes de abrir, agenda del día y avisos.
+  - **Mercado en directo** (9:00-22:15): gráfico del día con relleno y línea del cierre anterior (Europa hasta
+    las 15:30, S&P 500 después), estimación de tus fondos con su titular y tus valores en directo.
+  - **Resumen del día** (22:15-5:00 y fines de semana): tus fondos con el porqué, quién tira y quién lastra,
+    índices al cierre, tus acciones más movidas (y el post-market), resultados de mañana y qué vigilar.
+- Todo sale del resumen cifrado de finanzas_app con tu clave (más Yahoo para el directo).
+
+**Firebase (preparado)**
+- Se activa **solo con poner `google-services.json`** en `app/` y en `movil/` (ver PENDIENTE_PEDRO.md).
+  No hace falta el plugin de Google: el archivo se lee al compilar.
+- Con Firebase: los cambios del móvil llegan a la tablet **desde cualquier sitio**; el móvil ve si la tablet está viva
+  y su batería; y los botones de prueba (encender, aviso, actualizar) funcionan fuera de casa.
+- La wifi se mantiene para lo urgente (llamadas y la comprobación de la alarma de respaldo), que funciona aunque
+  se caiga internet.
+- El móvil crea un **código secreto** que se pasa a la tablet por la wifi la primera vez.
+- `google-services.json` está en `.gitignore` (el repo es público).
+
+**App del móvil**
+- **Guía rápida** arriba (se puede ocultar).
+- Lo básico a la vista (Tablet, Despertador, Casa y destinos, Recordatorios) y el resto en **«Más opciones»**.
+- Nuevas secciones: **Pantalla de la tablet** (minutos encendida, rato antes de dormir) y **Ropa** con los
+  5 umbrales de RopaTiempo y un botón «Volver a los valores normales».
+- Estado de la nube: «Tablet vista hace X min · batería Y %».
+
+## 13 dic 2026 (tarde) — Primera versión completa
+- Fases 1-5: panel, alarma con respaldo, llamadas, tiempo, ropa, salida, incidencias, agenda, finanzas, aire,
+  VPO, marcador de Claude. Versión v2 con extras. App del móvil. Ver `cambios_propuestos_v2.txt`.

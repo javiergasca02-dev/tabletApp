@@ -1,7 +1,8 @@
 # Panel Tablet — contexto del proyecto
 
 > Para retomar en un chat nuevo: lee este archivo y el repo. Actualizar al cerrar cada tanda de cambios.
-> Última actualización: 13 dic 2026 (tarde), sesión larga sin el usuario delante: fases 1-5 + v2 escritas y compilando.
+> Última actualización: 13 dic 2026 (noche): rediseño a pantalla única horizontal, ropa por grosores, finanzas por momento del día,
+> pantalla de noche, guía de uso y Firebase preparado. Registro detallado en CAMBIOS.md; tareas de Pedro en PENDIENTE_PEDRO.md.
 
 ## 1. Quién y cómo trabajamos
 - Pedro (español; responder en español), Windows, vive en Pinar de Chamartín; entre semana va a Getafe.
@@ -83,12 +84,28 @@ móvil lejos. Se controla desde el móvil. Alarma en la tablet con respaldo en e
 - Pidió v1 (lo hablado) y v2 (extras) para comparar + `cambios_propuestos_v2.txt`.
 
 ## 6. Estado
-- Fase 1 probada por Pedro en la tablet ("funciona").
-- Fases 2-5 y v2: **escritas y compilando en CI (13 dic 2026), SIN PROBAR en dispositivos**. Nada de red se ha
-  podido probar desde el entorno de Claude (hosts bloqueados): formatos de APIs según documentación y RopaTiempo.
+- Fase 1 probada por Pedro en la tablet ("funciona"). Pedro instaló la v2 en la tablet el 13 dic (primer intento eligió
+  el módulo movil por error: aviso minSdk 26 > 25).
+- Todo lo demás **escrito y compilando en CI, SIN PROBAR en dispositivos**.
+- Pedidos de Pedro (13 dic noche) y cómo se resolvieron:
+  - Pantalla única horizontal sin desplazamiento, letra más pequeña → `ui/PanelScreen.kt` (escala sobre 1024×740 con
+    LocalDensity, fontScale 1), `ui/Tarjetas.kt`, `ui/Componentes.kt` (objetos C = colores y T = tamaños);
+    `screenOrientation=sensorLandscape`.
+  - Ropa con grosores de RopaTiempo → `datos/Ropa.kt` (`nivelCapas`, `prendasDeNivel`, umbrales 16/12/8/4/0 en ConfigPanel:
+    umbralSudadera, umbralCapaGruesa, umbralAbrigo, umbralAbrigoGrueso, umbralTodoGrueso).
+  - Finanzas: resumen antes de dormir, avance de la mañana, evolución intradía → `datos/Mercados.kt`
+    (`momentoMercado`: AVANCE 5-9, SESION 9-22:15, CIERRE resto y finde), `TarjetaFinanzas`.
+  - Pantalla apagada de noche y encendido a la hora → alarma NOCHE (`AlarmaTablet`, acción "NOCHE" en el servicio)
+    enciende de `nocheDesdeMin` a `horaDormirMin` con `PantallaNoche` tenue; el resto de la noche apagada.
+  - Guía sencilla y uso por una persona mayor → guía en la tablet (botón «?», primera vez), guía rápida en el móvil,
+    opciones avanzadas plegadas, `GUIA_DE_USO.md`.
+  - Firebase en la versión final → `comun/Nube.kt` + campos BuildConfig leídos de `google-services.json` en
+    `app/` y `movil/` (función `datosFirebase` en cada build.gradle.kts). Sin el archivo, todo funciona por wifi.
+    Rutas /paneles/{codigoNube}/config|estado|orden. El móvil crea `codigoNube` y lo pasa por wifi. Pendiente de que
+    Pedro cree el proyecto (PENDIENTE_PEDRO.md §2).
 
 ## 7. Próximos pasos
-1. Pedro prueba según `cambios_propuestos_v2.txt` §4 y elige v1 o v2 (o mezcla).
+1. Pedro prueba según `PENDIENTE_PEDRO.md` §1 y elige v1 o v2 (o mezcla). Crea Firebase (§2).
 2. Corregir lo que falle (mirar http://IP:8765 → columna Estado de cada fuente).
 3. Ajustar diseño en la tablet real (tamaños, qué tarjetas sobran).
 4. Pendientes/ideas: modo noche, "pasé frío/calor", importar configuración de RopaTiempo, Firebase para fuera de casa,
