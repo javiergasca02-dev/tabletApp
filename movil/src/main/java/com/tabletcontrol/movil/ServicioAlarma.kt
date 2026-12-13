@@ -32,7 +32,39 @@ class ServicioAlarma : Service() {
 
         fun sonar(context: Context, instancia: Long) {
             val i = Intent(context, ServicioAlarma::class.java).setAction("SONAR").putExtra("t", instancia)
-            context.startForegroundService(i)
+            try {
+                context.startForegroundService(i)
+            } catch (e: Exception) {
+                // Android no dejó arrancar el servicio: plan B, notificación de alarma con sonido propio
+                avisoDeEmergencia(context)
+            }
+        }
+
+        private const val CANAL_B = "alarma_plan_b"
+
+        private fun avisoDeEmergencia(context: Context) {
+            val nm = context.getSystemService(NotificationManager::class.java) ?: return
+            val sonido = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            nm.createNotificationChannel(NotificationChannel(CANAL_B, "Alarma (plan B)", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(sonido, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+                enableVibration(true)
+                setBypassDnd(true)
+            })
+            val pantalla = PendingIntent.getActivity(
+                context, 4, Intent(context, AlarmaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val n = NotificationCompat.Builder(context, CANAL_B)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle("⏰ Alarma")
+                .setContentText("Despierta: la alarma de la tablet no se apagó")
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setFullScreenIntent(pantalla, true)
+                .setAutoCancel(true)
+                .build()
+            n.flags = n.flags or Notification.FLAG_INSISTENT   // el sonido se repite hasta tocarla
+            nm.notify(8, n)
         }
 
         fun accion(context: Context, accion: String) {
@@ -129,6 +161,7 @@ class ServicioAlarma : Service() {
         mp?.let { runCatching { it.stop() }; runCatching { it.release() } }
         mp = null
         getSystemService(Vibrator::class.java)?.cancel()
+        getSystemService(NotificationManager::class.java)?.cancel(8)
         AlarmaActivity.cerrar?.invoke()
     }
 

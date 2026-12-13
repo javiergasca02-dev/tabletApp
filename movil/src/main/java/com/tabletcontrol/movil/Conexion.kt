@@ -160,9 +160,13 @@ object Conexion {
     fun enviar(context: Context, ruta: String, cuerpo: JSONObject, buscarSiNo: Boolean = false): Int =
         alcanzables(context, buscarSiNo).count { t -> runCatching { Http.post("${t.url}$ruta", cuerpo.toString(), 4_000) }.isSuccess }
 
-    /** Estados de alarma de las tablets alcanzables (vacío = ninguna responde). */
-    fun estadosAlarma(context: Context): List<EstadoAlarma> =
-        alcanzables(context).mapNotNull { t ->
-            runCatching { EstadoAlarma.fromJson(JSONObject(Http.get("${t.url}/alarma", 3_000))) }.getOrNull()
+    /**
+     * Estados de alarma de las tablets conocidas (vacío = ninguna responde).
+     * Rápido a propósito (sin buscar por la red): se usa justo cuando salta la alarma y
+     * Android solo deja unos segundos para empezar a sonar.
+     */
+    fun estadosAlarma(context: Context, timeoutMs: Int = 2_500): List<EstadoAlarma> =
+        AlmacenMovil(context).tabletas.mapNotNull { t ->
+            runCatching { EstadoAlarma.fromJson(JSONObject(Http.get("${t.url}/alarma", timeoutMs))) }.getOrNull()
         }
 }
