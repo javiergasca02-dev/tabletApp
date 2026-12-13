@@ -11,6 +11,8 @@
 - **Si te llaman**, la tablet enseña quién es. El que suena es el móvil.
 - **Por la noche** (desde las 22:00) se enciende tenue con lo de mañana y se apaga a la hora de dormir.
 - El botón **«?»** (abajo a la derecha) enseña esta guía en la pantalla.
+- **Para usar la tablet como siempre** (internet, otras apps): pulsa el botoncito **📱** de abajo a la derecha.
+  Para volver al panel, pulsa el botón **Inicio** de la tablet.
 
 ## Qué significa cada recuadro
 | Recuadro | Qué dice |

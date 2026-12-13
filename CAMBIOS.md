@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## 13 dic 2026 (22:50) — Usar la tablet como siempre
+- Botoncito **📱** abajo a la derecha (junto al «?») y opción en el menú: abre el **escritorio habitual de Samsung**
+  para usar internet u otras apps. Con el botón **Inicio** se vuelve al panel. La alarma y las llamadas siguen
+  saliendo por encima de lo que estés usando.
+- Si se da el permiso una vez (menú → «Permitir pantalla encendida al usar la tablet»), mientras usas la tablet
+  normal la pantalla aguanta **5 minutos** sin apagarse; al volver al panel vuelve a los 30 segundos.
+- Archivos: `ui/PanelScreen.kt` (AccionesPanel.usarTablet/permisoPantalla, BarraInferior, MenuPanel, guía),
+  `MainActivity.kt` (usarTabletNormal, alargarTiempoPantalla, restaurarTiempoPantalla en onResume),
+  `Almacen.kt` (tiempoPantallaOriginal), `AndroidManifest.xml` (WRITE_SETTINGS y queries HOME).
+
 ## 13 dic 2026 (noche) — Rediseño para que lo use cualquiera
 
 **Pantalla de la tablet**

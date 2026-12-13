@@ -16,6 +16,9 @@
 7. **Ajustes → Pantalla → Tiempo de espera de pantalla → 30 segundos** (el panel la mantiene encendida cuando toca).
 8. Ajustes → Pantalla de bloqueo → **Ninguno**.
 9. Saldrá la guía de uso: léela y pulsa «Entendido».
+10. (Recomendado) Mantén pulsada la hora → **«Permitir pantalla encendida al usar la tablet»** → activa
+    «Permitir modificar ajustes del sistema» → vuelve con el botón Inicio. Así, al usar la tablet normal con el
+    botón 📱, la pantalla no se apaga a los 30 segundos.
 
 ### Móvil
 10. Conecta el móvil → desplegable de configuración → **movil** → tu móvil → **Run ▶**.
