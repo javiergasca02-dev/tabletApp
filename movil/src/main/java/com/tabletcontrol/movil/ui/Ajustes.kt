@@ -36,13 +36,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tabletcontrol.comun.AlarmaDia
@@ -53,6 +53,9 @@ import com.tabletcontrol.comun.NOMBRE_DIA
 import com.tabletcontrol.comun.Nube
 import com.tabletcontrol.comun.Recordatorio
 import com.tabletcontrol.comun.horaTexto
+import com.tabletcontrol.datos.ClaveFinanzas
+import com.tabletcontrol.datos.comprobarClaveFinanzas
+import kotlinx.coroutines.launch
 import com.tabletcontrol.movil.AlmacenMovil
 import com.tabletcontrol.movil.BuscarLugar
 import com.tabletcontrol.movil.EditorDestino
@@ -321,14 +324,33 @@ fun PantallaPantallaTablet(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, mod
 fun PantallaFinanzas(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier: Modifier = Modifier) {
     var clave by remember(cfg.claveFinanzas) { mutableStateOf(cfg.claveFinanzas) }
     var repo by remember(cfg.repoFinanzas) { mutableStateOf(cfg.repoFinanzas) }
+    var comprobando by remember { mutableStateOf(false) }
+    var resultado by remember { mutableStateOf<ClaveFinanzas?>(null) }
+    val ambito = rememberCoroutineScope()
     Column(modifier.verticalScroll(rememberScrollState()).then(PADDING)) {
         SectionCard(title = "Tu resumen de finanzas_app", icon = "📈",
             subtitle = "Con la misma frase que el secreto FINANZAS_KEY de GitHub, el móvil y la tablet leen tu resumen cifrado: fondos (por qué suben o bajan, qué vigilar), tus acciones con pre y post-market y el avance de la mañana.") {
-            OutlinedTextField(clave, { clave = it }, label = { Text("Clave de cifrado") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            // Visible a propósito: así ves lo que escribes
+            OutlinedTextField(clave, { clave = it; resultado = null }, label = { Text("Clave FINANZAS_KEY") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(repo, { repo = it }, label = { Text("Repositorio") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            Button(onClick = { guardar(cfg.copy(claveFinanzas = clave.trim(), repoFinanzas = repo.trim())) }, modifier = Modifier.padding(top = 8.dp)) { Text("Guardar") }
+            OutlinedTextField(repo, { repo = it; resultado = null }, label = { Text("Repositorio") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            Button(enabled = !comprobando && clave.isNotBlank(), onClick = {
+                comprobando = true; resultado = null
+                ambito.launch {
+                    val r = comprobarClaveFinanzas(repo.trim(), clave.trim())
+                    resultado = r
+                    comprobando = false
+                    // Se guarda si es correcta o si no se pudo comprobar (sin conexión); si es incorrecta, no
+                    if (r != ClaveFinanzas.INCORRECTA) guardar(cfg.copy(claveFinanzas = clave.trim(), repoFinanzas = repo.trim()))
+                }
+            }, modifier = Modifier.padding(top = 8.dp)) { Text(if (comprobando) "Comprobando…" else "Guardar y comprobar") }
+            resultado?.let { r ->
+                Text(r.texto + if (r == ClaveFinanzas.INCORRECTA) ". No se ha guardado." else if (r == ClaveFinanzas.CORRECTA) " Guardada." else " Guardada igualmente.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = when (r) { ClaveFinanzas.CORRECTA -> Up; ClaveFinanzas.INCORRECTA -> Down; else -> Warn },
+                    modifier = Modifier.padding(top = 6.dp))
+            }
             Hint("Se guarda solo en el móvil y en la tablet, nunca en internet.")
         }
         SectionCard(title = "Qué verás y cuándo") {

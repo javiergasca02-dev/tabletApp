@@ -217,6 +217,32 @@ private fun finanzas(cfg: ConfigPanel): ResumenFinanzas {
     )
 }
 
+/** Resultado de comprobar la clave de finanzas_app. */
+enum class ClaveFinanzas(val texto: String) {
+    CORRECTA("✅ Clave correcta: tu resumen de finanzas se lee bien"),
+    INCORRECTA("❌ La clave no es correcta: no abre tu resumen"),
+    SIN_RESUMEN("⚠️ No se encontró tu resumen en GitHub (¿repositorio bien escrito?)"),
+    SIN_CONEXION("⚠️ Sin conexión: no se pudo comprobar ahora")
+}
+
+/** Descarga el resumen cifrado y prueba a abrirlo con [clave], igual que al cargar los mercados. */
+suspend fun comprobarClaveFinanzas(repo: String, clave: String): ClaveFinanzas = withContext(Dispatchers.IO) {
+    val sobre = try {
+        Http.get("https://raw.githubusercontent.com/$repo/data/latest.enc.json?t=${System.currentTimeMillis()}", 20_000)
+    } catch (e: java.io.FileNotFoundException) {
+        return@withContext ClaveFinanzas.SIN_RESUMEN
+    } catch (e: Exception) {
+        return@withContext if (e.message?.contains("404") == true) ClaveFinanzas.SIN_RESUMEN else ClaveFinanzas.SIN_CONEXION
+    }
+    try {
+        JSONObject(descifrar(sobre, clave)); ClaveFinanzas.CORRECTA
+    } catch (e: javax.crypto.AEADBadTagException) {
+        ClaveFinanzas.INCORRECTA
+    } catch (e: Exception) {
+        if (runCatching { JSONObject(sobre).has("ct") }.getOrDefault(false)) ClaveFinanzas.INCORRECTA else ClaveFinanzas.SIN_RESUMEN
+    }
+}
+
 suspend fun cargarMercados(cfg: ConfigPanel): InfoMercados = withContext(Dispatchers.IO) {
     val indices = INDICES.mapNotNull { (s, n) -> runCatching { indice(s, n) }.getOrNull() }
     var error: String? = null
