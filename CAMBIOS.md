@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-14 (00:10) · Clave de finanzas visible y comprobada
+- Móvil → Configuración → Finanzas: la clave se ve mientras escribes. «Guardar y comprobar» descarga tu
+  resumen y dice si la clave es correcta (si no lo es, no se guarda).
+- `comun/.../datos/Mercados.kt`: nueva `comprobarClaveFinanzas()` (antes de `cargarMercados`).
+- `movil/.../ui/Ajustes.kt`: `PantallaFinanzas` reescrita.
+
 ## 2026-12-13 (23:45) · Móvil nuevo, con el estilo de RopaTiempo y finanzas_app
 - **Pantalla «Hoy» en el móvil** con lo mismo que la tablet: qué ponerte (iconos de grosor de RopaTiempo),
   cuándo salir e incidencias, finanzas (avance / directo / resumen del día, fondos que se abren como en
