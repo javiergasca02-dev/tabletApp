@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 2026-12-13 · Firebase configurado y marcador de Claude automático
+- Firebase (proyecto `panel-tablet-7848b`): Realtime Database en Bélgica, reglas
+  `/paneles/{código ≥32}` solo con sesión, acceso anónimo activado, 3 apps Android
+  registradas. Probado: escribir con código largo → OK; con código corto → denegado.
+- `google-services.json` puesto en `app/` y `movil/` (no se sube a GitHub).
+- Nueva carpeta `marcador_claude/` (instalar.bat + instalar.ps1 + panel_hook.ps1): instala
+  los hooks de Claude Code con doble clic; envía proyecto, petición y herramienta.
+
+
 ## 13 dic 2026 (22:50) — Usar la tablet como siempre
 - Botoncito **📱** abajo a la derecha (junto al «?») y opción en el menú: abre el **escritorio habitual de Samsung**
   para usar internet u otras apps. Con el botón **Inicio** se vuelve al panel. La alarma y las llamadas siguen

@@ -38,29 +38,10 @@
 
 ## 2. Firebase (para la versión final)
 
-1. **console.firebase.google.com** → **Crear proyecto** → `panel-tablet` (Analytics se puede desactivar).
-2. Añade 3 apps **Android** (icono de Android), solo el nombre del paquete, sin descargar nada todavía:
-   `com.tabletcontrol`, `com.tabletcontrol.v2`, `com.tabletcontrol.movil`.
-3. **Compilación → Realtime Database → Crear base de datos** → ubicación **Bélgica (europe-west1)** →
-   modo bloqueado. Después, pestaña **Reglas**, pega esto y **Publicar**:
-   ```json
-   {
-     "rules": {
-       "paneles": {
-         "$codigo": {
-           ".read": "auth != null && $codigo.length >= 32",
-           ".write": "auth != null && $codigo.length >= 32"
-         }
-       }
-     }
-   }
-   ```
-4. **Compilación → Authentication → Comenzar** → proveedores → activa **Anónimo** → Guardar.
-5. ⚙️ **Configuración del proyecto** → en cualquiera de las apps → descarga **google-services.json**
-   (descárgalo DESPUÉS de crear la base de datos, así incluye su dirección).
-6. Copia ese mismo archivo en **dos** sitios:
-   - `C:\Users\Pedro\AndroidStudioProjects\tabletControl\app\google-services.json`
-   - `C:\Users\Pedro\AndroidStudioProjects\tabletControl\movil\google-services.json`
+✅ **Hecho por Claude (13 dic):** proyecto `panel-tablet-7848b`, base de datos en Bélgica con reglas,
+acceso anónimo, 3 apps registradas y `google-services.json` ya copiado en `app\` y `movil\`.
+Solo te queda:
+
 7. En Android Studio: **Sync** y vuelve a instalar la tablet y el móvil (Run ▶ en cada uno).
 8. Abre Panel móvil **en la wifi de casa** una vez (así la tablet recibe el código secreto).
    En la sección Tablet debe salir «☁️ Tablet vista hace …».
@@ -69,7 +50,7 @@ No se sube a GitHub (está en `.gitignore`); los APK de la rama `builds` se comp
 
 ## 3. Otras cosas
 - Comprar el **enchufe con temporizador** para la tablet (2-3 h de carga al día, o más si ves que no llega).
-- Si quieres el **marcador de Claude**: `claude_hooks.md`.
+- **Marcador de Claude**: doble clic en `marcador_claude\instalar.bat` y escribe la IP de la tablet (más en `claude_hooks.md`).
 - Puedes borrar 4 archivos viejos que dejé vacíos en `app\src\main\java\com\tabletcontrol`:
   `ArranqueReceiver.kt`, `Despertador.kt`, `DespertarReceiver.kt`, `PanelPrefs.kt`.
 - Cuéntame qué falla o qué no te gusta (mejor con foto de la tablet).

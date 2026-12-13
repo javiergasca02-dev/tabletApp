@@ -11,26 +11,20 @@ o **terminado** (verde), con la tarea, el tiempo que lleva y el número de pasos
   comandos en tu ordenador al usar herramientas, así que no puede avisar a la tablet.
 - **El porcentaje del límite de uso**: no hay forma oficial de leerlo desde fuera de la app.
 
-## Instalación (Claude Code)
+## Instalación (Claude Code) — automática
 
-1. En la app del móvil, sección **Marcador de Claude**, pulsa **Copiar**: copia esta
-   configuración ya con la IP de tu tablet.
-2. En el ordenador, abre (o crea) `C:\Users\Pedro\.claude\settings.json` y pega el bloque
-   `"hooks"` (si el archivo ya tiene contenido, añade solo la parte de `"hooks"`).
+1. En la carpeta del proyecto, abre `marcador_claude` y haz **doble clic en `instalar.bat`**.
+2. Escribe la IP de la tablet (sale en el panel: mantén pulsado el reloj → menú) y responde
+   si usas el v2. Ya está: copia `panel_hook.ps1` a `C:\Users\Pedro\.claude\`, añade los
+   hooks a `settings.json` (guarda una copia `settings.json.antes_del_panel`) y manda una prueba
+   a la tablet.
+3. Abre una sesión nueva de Claude Code.
 
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "curl -s -m 2 -X POST http://IP:8765/claude -d '{\"estado\":\"trabajando\",\"tarea\":\"Nueva petición\"}' >/dev/null 2>&1 || true"}]}],
-    "PreToolUse": [{"hooks": [{"type": "command", "command": "curl -s -m 2 -X POST http://IP:8765/claude -d '{\"estado\":\"trabajando\"}' >/dev/null 2>&1 || true"}]}],
-    "Notification": [{"hooks": [{"type": "command", "command": "curl -s -m 2 -X POST http://IP:8765/claude -d '{\"estado\":\"esperando\",\"tarea\":\"Claude necesita tu respuesta\"}' >/dev/null 2>&1 || true"}]}],
-    "Stop": [{"hooks": [{"type": "command", "command": "curl -s -m 2 -X POST http://IP:8765/claude -d '{\"estado\":\"terminado\",\"tarea\":\"Ha terminado\"}' >/dev/null 2>&1 || true"}]}]
-  }
-}
-```
+La barra muestra el **proyecto** (carpeta donde trabaja Claude), el inicio de tu petición y la
+herramienta que está usando. Si cambia la IP de la tablet, vuelve a ejecutar `instalar.bat`.
 
-(Cambia `IP` por la de tu tablet; sale en el menú del panel al mantener pulsado el reloj.
-Si usas el panel v2, el puerto es `8766`.)
+(La opción manual con `curl` desde la app del móvil, sección *Marcador de Claude*, sigue
+funcionando.)
 
 ## Probar a mano
 
