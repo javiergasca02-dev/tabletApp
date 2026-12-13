@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tabletcontrol.Bateria
 import com.tabletcontrol.BuildConfig
 import com.tabletcontrol.PanelEstado
 import com.tabletcontrol.comun.Alarmas
