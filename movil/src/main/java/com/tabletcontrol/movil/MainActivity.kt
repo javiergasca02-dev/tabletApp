@@ -143,6 +143,8 @@ private fun Pantalla() {
         tabletas = alm.tabletas
         estado = if (t.isEmpty()) "No se encuentra la tablet en la wifi" else "Conectado con ${t.joinToString { it.nombre }}"
         buscando = false
+        // Al abrir en casa, la tablet recibe la configuración (y el código de la nube) aunque no cambies nada
+        if (t.isNotEmpty()) cambios++
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
