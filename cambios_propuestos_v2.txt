@@ -1,0 +1,165 @@
+PANEL DE LA TABLET · VERSIÓN 1 Y VERSIÓN 2 · CAMBIOS PROPUESTOS
+================================================================
+13 de diciembre de 2026
+
+Hay DOS versiones del panel en el mismo proyecto y se pueden instalar las dos a la vez
+para compararlas:
+
+  - "Panel"     (v1): todo lo que hablamos, sin extras.
+  - "Panel v2"  (v2): la v1 + las ideas de abajo.
+
+Cómo cambiar entre ellas en Android Studio: menú View > Tool Windows > Build Variants,
+y en el módulo "app" elige v1Debug o v2Debug. Luego Run.
+La que quieras usar de verdad, elígela como pantalla de inicio de la tablet (botón Inicio >
+"Siempre"). La otra se queda instalada pero no molesta (usan puertos distintos: 8765 y 8766,
+y la app del móvil habla con las dos).
+
+Los APK ya compilados también están en GitHub, rama "builds":
+https://github.com/javiergasca02-dev/tabletApp/tree/builds
+(app-v1-debug.apk, app-v2-debug.apk y movil-debug.apk)
+
+
+----------------------------------------------------------------
+1. QUÉ TIENEN LAS DOS VERSIONES (lo hablado)
+----------------------------------------------------------------
+Panel (tablet):
+  - Pantalla de inicio fija, sin barras, "atrás" no hace nada. Arranca sola al encender.
+  - Se enciende a la hora de cada día y se apaga sola al rato (minutos configurables).
+  - Alarma con sonido en la tablet: tono de alarma, volumen que sube poco a poco,
+    botones grandes Apagar / Posponer. Si nadie la apaga, se calla a los 10 min.
+  - 15 min antes de despertar actualiza todo para que esté listo al encenderse.
+  - Llamadas: si te llaman, la tablet se enciende con el nombre (no suena). Si no lo coges,
+    queda "Llamada perdida de ..." en el panel hasta mediodía.
+  - Tiempo ahora y próximas horas, amanecer y atardecer.
+  - Qué ponerse (mismas reglas que RopaTiempo y sus dibujos de prendas): abrigo, sudadera,
+    camiseta, gorro y paraguas según la sensación térmica de las horas que pasas fuera,
+    avisos de lluvia en el trayecto si vas en moto/bici/a pie, viento y UV.
+  - "Sal a las HH:MM": calcula la salida a tu próximo destino (coche/moto con OSRM +25 %
+    de colchón por el tráfico; transporte público con Transitous; a pie/bici estimado).
+  - Incidencias de tu trayecto: DGT (solo tus carreteras y cerca del trayecto), Consorcio
+    (tus líneas) y retrasos de Cercanías en directo.
+  - Agenda de Google (los calendarios de la cuenta de la tablet), con cuenta atrás al próximo
+    examen (título con "examen", "parcial", "final"...) y cumpleaños.
+  - Recordatorios que añades desde el móvil (para siempre o para un día).
+  - Próximo festivo de Madrid capital con aviso de puente (2026-2027).
+  - Mercados: índices con minigráfico (S&P 500, futuro, Nasdaq, Euro Stoxx, IBEX, Nikkei,
+    euro/dólar). Y si pones la clave de finanzas_app en el móvil: tu RESUMEN MATINAL (el
+    titular que genera tu backend), la estimación de tus fondos de hoy y qué empresas tiran
+    o lastran, y los avisos importantes.
+  - Calidad del aire y polen (gramíneas, olivo...) y aviso si el NO2 previsto llega a los
+    niveles del protocolo de contaminación de Madrid.
+  - VPO: promociones abiertas, cuántas caben en tu presupuesto (250.000 € por defecto),
+    las más cercanas a casa y las noticias nuevas (🆕) de vpo-datos.
+  - Marcador de Claude abajo (ver claude_hooks.md).
+  - Batería de la tablet con aviso si baja del 20 % sin cargar (por el enchufe temporizado).
+  - Página web en http://IP-de-la-tablet:8765 para ver desde el ordenador si todo va bien.
+  - De noche (23-7 h) el brillo baja al mínimo si se enciende por una llamada o un aviso.
+
+App del móvil ("Panel móvil"):
+  - Encuentra la tablet sola en la wifi (o escribes la IP).
+  - Horas de cada día y si suena la alarma, alarma puntual, "mañana no me despiertes",
+    posponer, subida de volumen, minutos de pantalla.
+  - ALARMA DE RESPALDO, mejor de lo que hablamos:
+      · A la hora de la alarma, si la tablet NO responde (estás fuera de casa, sin wifi o
+        la tablet sin batería) el móvil suena YA: el móvil pasa a ser tu despertador.
+      · Si la tablet sí está, el móvil espera 5 min. Si no apagaste ni pospusiste la alarma
+        de la tablet, suena el móvil. Si la apagaste, no suena.
+      · Al apagar la alarma del móvil, también se calla la de la tablet.
+  - Casa y destinos con buscador de calles (días, horas, cómo vas, carreteras, líneas).
+  - Umbrales de ropa, recordatorios, nombre, presupuesto de vivienda, clave de finanzas.
+  - Aviso de llamadas (permisos de teléfono, registro de llamadas y contactos).
+  - Botones de prueba: encender panel, llamada de prueba, aviso, alarma del móvil en 10 s.
+  - Configuración de los hooks de Claude lista para copiar.
+
+
+----------------------------------------------------------------
+2. LO QUE AÑADE LA VERSIÓN 2
+----------------------------------------------------------------
+  a) AMANECER SIMULADO: 10 min antes de la alarma (configurable, 0 = desactivado) la
+     pantalla se enciende con un degradado de noche a amanecer y el brillo va subiendo.
+     Despertarse con luz cuesta menos que con un pitido a oscuras.
+  b) RESUMEN HABLADO: al apagar la alarma, la tablet te lo cuenta en voz alta: hora, tiempo,
+     qué ponerte, a qué hora salir, incidencias, primera cita del día, días para el examen
+     y llamadas perdidas. (Usa la voz en español de Android; si no se oye, instala
+     "Servicios de voz de Google" en la tablet.) También se puede probar desde el menú.
+  c) "MIENTRAS DORMÍAS": el móvil cuenta las notificaciones de la noche por app
+     (WhatsApp 5 · Gmail 2...) y las llamadas perdidas, y por la mañana lo ves en la tablet.
+     Nunca guarda ni envía el contenido de los mensajes. Hay que dar "Acceso a
+     notificaciones" a Panel móvil (botón en la app).
+  d) BATERÍA DEL MÓVIL en la tablet por la noche ("Móvil 23 % · ¡ponlo a cargar!"): como
+     el móvil duerme lejos, así sabes desde la cama si lo dejaste cargando.
+  e) PRECIO DE LA LUZ (PVPC, Red Eléctrica): precio ahora, gráfico del día y las 3 horas
+     seguidas más baratas para poner lavadora o lavavajillas.
+  f) TAL DÍA COMO HOY (Wikipedia en español): una efeméride corta cada día.
+  g) PREVISIÓN DE 5 DÍAS en la tarjeta del tiempo.
+
+
+----------------------------------------------------------------
+3. DECISIONES QUE TOMÉ MIENTRAS NO ESTABAS (revísalas)
+----------------------------------------------------------------
+  - En vez de Firebase, el móvil y la tablet hablan DIRECTAMENTE por la wifi de casa.
+    Motivos: funciona sin crear cuentas ni proyectos, es instantáneo, gratis, sin límites,
+    y no saca tus datos de casa. Limitación: para cambiar la configuración, el móvil tiene
+    que estar en la misma wifi (si estás fuera, se guarda y se envía al volver).
+    Si más adelante quieres controlar la tablet desde fuera de casa, se puede añadir Firebase
+    encima sin tocar el resto.
+  - La alarma NO suena hasta que la actives desde el móvil (por defecto todos los días
+    están con el interruptor apagado), para que la tablet no te despierte a las 6 sin querer.
+  - Valores por defecto: casa en Pinar de Chamartín y Getafe de lunes a viernes de 8 a 15 h
+    en coche por M-30 y A-4. Cámbialo en la app del móvil a tu horario real.
+  - Android 7 (tu tablet) tiene certificados antiguos: incluí en la app los certificados
+    raíz modernos (Let's Encrypt, FNMT, Google, Amazon...) para que las webs funcionen.
+  - El resumen cifrado de finanzas_app se descifra en la tablet con tu clave (la tablet
+    no trae PBKDF2-SHA256, así que está programado a mano). Tarda unos segundos la primera vez.
+  - El protocolo de NO2 de Madrid no tiene API pública: el aviso se basa en la PREVISIÓN de
+    NO2 (Open-Meteo/CAMS) frente a los umbrales del protocolo. Es orientativo.
+  - Festivos: 2026-2027 de Madrid capital (Decreto 82/2026 + San Isidro y la Almudena).
+    En octubre de 2027 habrá que añadir los de 2028 (datos/Festivos.kt).
+  - Marcador de Claude: solo funciona con Claude Code (terminal o pestaña Code de la app de
+    escritorio) mediante "hooks". El chat normal de Claude no puede avisar a la tablet y
+    el porcentaje del límite de uso no se puede leer de forma oficial.
+  - Modo noche con reloj tenue: no lo hice (lo dejamos para más adelante).
+
+
+----------------------------------------------------------------
+4. CÓMO PROBARLO CUANDO VUELVAS (orden recomendado)
+----------------------------------------------------------------
+  1. Android Studio: abre la carpeta tabletControl (ya tiene todo el código) > Sync.
+     Si te dice que el proyecto ha cambiado mucho, acepta: hay 3 módulos (app, movil, comun).
+  2. Tablet conectada por USB > variante v1Debug (o v2Debug) > Run en la tablet.
+     La primera vez te pedirá: permiso de calendario (acepta) y "no optimizar batería"
+     (acepta). Pulsa Inicio > Panel > Siempre.
+  3. En la tablet: Ajustes > Pantalla > Tiempo de espera 30 s o 1 min. Si quieres agenda,
+     añade tu cuenta de Google en Ajustes > Cuentas.
+  4. Móvil conectado por USB > arriba elige el módulo "movil" > Run en el móvil.
+     Abre Panel móvil: debería decir "Conectado con Panel". Si no, escribe la IP que sale
+     en la tablet (mantén pulsado el reloj).
+  5. En el móvil: activa las alarmas que quieras, pon tus destinos reales, tu nombre,
+     la clave de finanzas (opcional) y da los permisos de llamadas y notificaciones.
+  6. Pruebas desde el móvil (sección Probar): Encender panel, Llamada, Aviso.
+  7. Prueba de alarma: en la tablet, mantén pulsado el reloj > "Probar la alarma".
+     Para probar el respaldo: programa una alarma real para dentro de 2-3 min desde el
+     móvil y NO la apagues en la tablet: a los 5 min debe sonar el móvil.
+  8. Prueba "fuera de casa": apaga la wifi del móvil antes de una alarma: el móvil debe
+     sonar a la hora exacta.
+  9. Desde el ordenador: abre http://IP-de-la-tablet:8765 para ver qué datos han cargado
+     y cuáles fallan.
+
+Si algo falla, dime qué sale en esa página web (columna Estado) o mándame una foto.
+
+
+----------------------------------------------------------------
+5. MÁS IDEAS PARA EL FUTURO (no están hechas)
+----------------------------------------------------------------
+  - Modo noche con reloj tenue (lo aplazamos).
+  - "Hoy pasé frío / calor" desde el panel para ajustar la ropa, como en RopaTiempo.
+  - Usar la configuración de RopaTiempo directamente (tus rutas, armario y muñeco) en vez
+    de repetirla en la app del móvil: habría que añadir a RopaTiempo un "exportar al panel".
+  - Pantalla de fin de semana distinta: planes en Madrid (agenda del Ayuntamiento), tiempo
+    de la semana y sin trayecto.
+  - Modo estudio: tiempo hasta el examen + temas que te quedan, con un toque en el móvil.
+  - Firebase para controlar la tablet desde fuera de casa.
+  - Avisos de tu app de finanzas en directo (movimientos bruscos) en la tablet.
+  - Radar de lluvia de AEMET a pantalla completa cuando llueve.
+  - Que el panel te diga cuánto has dormido (desde la hora a la que dejas el móvil cargando
+    hasta que apagas la alarma).

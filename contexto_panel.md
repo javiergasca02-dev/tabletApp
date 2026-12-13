@@ -1,104 +1,95 @@
 # Panel Tablet — contexto del proyecto
 
-> Archivo para retomar el proyecto en un chat nuevo sin explicar desde cero.
-> Actualizar cada 10-15 mensajes o al cerrar cada fase: estado, decisiones y próximos pasos.
+> Para retomar en un chat nuevo: lee este archivo y el repo. Actualizar al cerrar cada tanda de cambios.
+> Última actualización: 13 dic 2026 (tarde), sesión larga sin el usuario delante: fases 1-5 + v2 escritas y compilando.
 
-## 1. Idea
-Usar una Samsung Galaxy Tab A antigua como **pantalla fija** (no se toca) junto a la cama.
-Por la mañana muestra de un vistazo todo lo importante del día; el móvil se queda lejos
-por la noche sin perder información. Todo se controla **desde el móvil**.
+## 1. Quién y cómo trabajamos
+- Pedro (español; responder en español), Windows, vive en Pinar de Chamartín; entre semana va a Getafe.
+- Repo: **https://github.com/javiergasca02-dev/tabletApp** (antes "tabletapp", GitHub redirige). Rama `main`.
+- Carpeta local: `C:\Users\Pedro\AndroidStudioProjects\tabletControl` (NO es un clon de git: Claude escribe los
+  archivos ahí directamente con las herramientas del dispositivo y además hace push al repo). Si Pedro quiere,
+  puede convertirla en clon más adelante.
+- Claude no puede compilar en su entorno (sin acceso a Google Maven). Verificación: cada push a `main` lanza
+  `.github/workflows/build.yml`, que publica en la rama **`builds`**: `estado.txt` (sha + success/failure),
+  `errores.txt`, `build.log` y los APK (`app-v1-debug.apk`, `app-v2-debug.apk`, `movil-debug.apk`).
+  `tools/comprobar.sh "mensaje"` = commit + push + espera + muestra errores.
+- Al dar cambios de código a mano: indicar archivo, función y línea anterior/posterior.
 
-Dos apps en el mismo repo:
-- **Panel (tablet):** pantalla fija, arranca sola, se enciende por eventos.
-- **Compañera (móvil):** ajustes del panel, alarma de respaldo y aviso de llamadas.
-- Comunicación entre ambas: **Firebase** (plan gratuito Spark). Todo debe ser gratis.
+## 2. Idea
+Tablet vieja como pantalla fija junto a la cama (no se toca). Por la mañana todo de un vistazo; por la noche el
+móvil lejos. Se controla desde el móvil. Alarma en la tablet con respaldo en el móvil.
 
-## 2. Hardware
-- Tablet: **Samsung Galaxy Tab A 9.7" (2015), SM-T550, Android 7.1.1 (API 25)**. Pantalla 1024x768,
-  procesador modesto y ~1,5 GB RAM → panel ligero (pocas animaciones, refrescos espaciados).
-- Reiniciada de fábrica el 13 dic 2026 (había olvidado la contraseña).
-- Implicaciones técnicas: minSdk 25 en el módulo de la tablet; en API 25 se puede arrancar
-  actividad al encender (BOOT_COMPLETED) y encender pantalla con flags de ventana
-  (FLAG_TURN_SCREEN_ON / FLAG_SHOW_WHEN_LOCKED; setShowWhenLocked es API 27+);
-  el panel se registrará como launcher (pantalla de inicio). Bloqueo de pantalla: Ninguno.
-- Pantalla LCD → sin riesgo de quemado; la luz de fondo se desgasta poco a brillo bajo.
-- No tiene "Proteger batería" → el usuario comprará un **enchufe con temporizador**
-  (cargar unas 2-3 h al día). El panel mostrará la batería y avisará al móvil si baja del 20 %.
-- Revisar que la batería no esté abombada antes de dejarla siempre enchufada.
+## 3. Hardware
+- Samsung Galaxy Tab A 9.7" (2015) **SM-T550, Android 7.1.1 (API 25)**, 1024×768, LCD, ~1,5 GB RAM.
+- Reiniciada de fábrica el 13 dic 2026. Sin "Proteger batería": Pedro comprará enchufe con temporizador.
+- Bloqueo de pantalla: Ninguno. Tiempo de espera de pantalla 30 s-1 min (el panel la mantiene encendida cuando toca).
 
-## 3. Decisiones tomadas
-- Opción elegida: **panel propio** que lee los mismos datos que las otras apps
-  (no aloja los widgets existentes).
-- **Alarma:** suena en la tablet. La app del móvil programa sola una alarma de respaldo
-  **5 min después**. Si se apaga la de la tablet → la del móvil se cancela sola
-  (vía Firebase). Si la tablet falla o no hay wifi → la del móvil suena igualmente.
-- **Llamadas:** suenan solo en el móvil. Aunque el móvil esté en "No molestar", la tablet
-  se enciende y muestra quién llama (sin sonido). Se detecta con el estado del teléfono
-  + contactos en la app compañera → Firebase → tablet.
-- **Pantalla:** apagada casi siempre; se enciende con eventos (alarma, llamada, aviso
-  importante). Los elementos se mueven ligeramente (anti-marcas).
-- **Modo noche / reloj tenue:** APLAZADO para más adelante.
-- **Marcador de Claude:** fase posterior. Tareas, acción requerida, hilo y tiempo
-  trabajando probablemente posibles (hay que investigar qué permite la app de escritorio).
-  **El % del límite de uso NO se puede leer de forma oficial** → no contar con ello.
+## 4. Arquitectura
+- **Comunicación móvil ↔ tablet por la wifi de casa (HTTP + NSD)**, no Firebase (decisión de Claude mientras
+  Pedro no estaba; explicada en cambios_propuestos_v2.txt; Firebase se podría añadir encima).
+- Módulos Gradle (AGP 9.5, Kotlin integrado, Compose BOM 2026.02, compile/target 37):
+  - `comun` (minSdk 25): `Config.kt` (ConfigPanel, Lugar, Destino, Modo, AlarmaDia, Recordatorio; JSON con org.json),
+    `Alarmas.kt` (proximaAlarma / proximoDespertar: MISMO cálculo en tablet y móvil), `Protocolo.kt` (rutas HTTP,
+    EstadoAlarma.atendidaPara, Llamada, Aviso, EstadoClaude, ResumenNoche, EstadoMovil, Http.get/post).
+  - `app` = tablet (minSdk 25, desugaring java.time). Sabores **v1** (com.tabletcontrol, puerto 8765, "Panel") y
+    **v2** (com.tabletcontrol.v2, puerto 8766, "Panel v2"); `BuildConfig.V2` activa los extras.
+  - `movil` = móvil (minSdk 26, com.tabletcontrol.movil, "Panel móvil").
 
-## 4. Contenido del panel
-- Tiempo y ropa recomendada, incidencias de la ruta y **"sal a las HH:MM"**
-  (reutiliza la lógica de RopaTiempo, repo javiergasca02-dev/ropa_app).
-- Agenda del día (Google Calendar) con cuenta atrás a exámenes.
-- Contaminación / protocolos de tráfico de Madrid, calidad del aire y polen.
-- Resumen de mercados de la noche (EE. UU., Asia, futuros) — encaja con finanzas_app.
-- VPO: solo aviso destacado cuando hay novedad o se abre un plazo (datos de
-  javiergasca02-dev/vpo-datos).
-- Cosas pequeñas: amanecer, cumpleaños, recordatorios añadidos desde el móvil.
-- Estado de la batería de la tablet.
+### Tablet (`app/src/main/java/com/tabletcontrol/`)
+- `MainActivity.kt`: pantalla de inicio (HOME), inmersiva, atrás anulado; FLAG_KEEP_SCREEN_ON si
+  despiertoHasta/alarma/llamada/amanecer; brillo: amanecer (v2) rampa, alarma 1.0, noche (23-7 h y sin alarma
+  atendida en 2 h) 0.08; batería en `object Bateria`; primer arranque pide READ_CALENDAR y quitar optimización de batería.
+- `PanelServicio.kt`: servicio en primer plano; recupera Almacen; Servidor; NSD (nombre = app_name); bucle de 60 s
+  con Actualizador; limpia avisos/llamadas/Claude caducados. Acciones: SONAR, APAGAR, POSPONER, DESPERTAR,
+  PREPARAR (actualiza todo con wakelock), AMANECER, ACTUALIZAR, REPROGRAMAR.
+- `AlarmaTablet.kt`: programa SONAR (setAlarmClock), DESPERTAR, PREPARAR (−15 min), AMANECER (v2), POSPUESTA;
+  sonar/apagar/posponer actualizan EstadoAlarma (instancia, atendida, atendidaInstancia). `ReceptorAlarma`,
+  `ReceptorArranque`.
+- `Sonido.kt` (MediaPlayer USAGE_ALARM, rampa, sube volumen de alarma al 85 % y lo restaura, autoapagado 10 min),
+  `Pantalla.kt` (despertar con wakelock ACQUIRE_CAUSES_WAKEUP), `Almacen.kt` (SharedPreferences "panel"),
+  `Estado.kt` (PanelEstado + `object Panel` con StateFlow), `Servidor.kt` (HTTP con ServerSocket),
+  `Actualizador.kt` (ritmos por fuente; ahorro 0-4 h con pantalla apagada; DGT al final por memoria),
+  `Resumen.kt` (frases del día; `Voz` TTS v2; `Amanecer` v2), `PaginaWeb.kt` (GET / con estado y ejemplos curl).
+- `datos/`: `Tiempo.kt` (Open-Meteo 7 días), `Ropa.kt` (planRopa: umbrales sobre sensación mínima de las horas
+  fuera, a partir de 21 h piensa en mañana; prendas con dibujos g_*.xml de RopaTiempo), `Ruta.kt` (OSRM ×1,25,
+  Transitous arriveBy, estimación a pie/bici), `Trafico.kt` (DGT DATEX II; filtra por carretera del destino y a
+  ≤5 km del segmento casa-destino), `Transporte.kt` (CRTM por líneas del usuario; Cercanías GTFS-RT por línea),
+  `Aire.kt` (Open-Meteo air quality + polen; aviso NO2 ≥180/200/400), `Mercados.kt` (Yahoo chart 1d/15m;
+  finanzas_app: descarga data/latest.enc.json, PBKDF2-SHA256 MANUAL porque API 25 no lo tiene, AES-GCM;
+  muestra morning.titular, fondos estimated_change_pct con contributors), `Vpo.kt` (vpo-datos: noticias 🆕 3 días
+  desde que se ven, promociones solicitables ≤ presupuesto, cercanas), `Agenda.kt` (CalendarContract.Instances 90
+  días; exámenes por regex), `Festivos.kt` (Madrid 2026-2027), `ExtrasV2.kt` (efemérides Wikimedia, luz REE).
+- `ui/`: `Componentes.kt`, `Tarjetas.kt` (Hoy, Salida, Agenda, Cosas, Mercados, Aire, Vpo, Luz v2, BarraClaude,
+  Bienvenida), `PanelScreen.kt` (cabecera, 3 columnas en horizontal / 2 en vertical, capas Alarma/Llamada/Aviso/
+  Amanecer, menú con pulsación larga en el reloj). Emojis solo hasta Unicode 9 (Android 7).
+- `res/raw/raices_extra.pem` + `xml/network_security_config.xml`: raíces modernas (ISRG, FNMT, GTS, Amazon…).
 
-## 5. Fases
-1. **Base de la tablet:** arranque automático, pantalla fija sin tocar, modo día,
-   encendido por eventos, anti-marcas. ← ESCRITA, PENDIENTE DE PROBAR
-2. **Firebase + app compañera:** ajustes desde el móvil, alarma en tablet con respaldo
-   en móvil, aviso de llamadas.
-3. **Tiempo, ropa, incidencias y "sal a las…".**
-4. **Calendario, contaminación/polen, mercados, avisos VPO, cosas pequeñas.**
-5. **Marcador de Claude.**
-6. (Aplazado) Modo noche con reloj tenue.
+### Móvil (`movil/src/main/java/com/tabletcontrol/movil/`)
+- `MainActivity.kt`: toda la configuración en secciones; cada cambio se guarda y se envía a las tablets al segundo.
+- `Conexion.kt` (AlmacenMovil; NSD buscar/resolver; ping; IP manual; enviarConfig; estadosAlarma),
+  `Respaldo.kt` (COMPROBAR a la hora T: si la tablet no responde suena ya; RESPALDO a T+respaldo: suena si
+  ninguna tablet tiene atendidaPara(T); NOCHE a T−2 min envía /noche y /movil; ReceptorBateria cada 30 min de noche),
+  `ServicioAlarma.kt` (FGS mediaPlayback, notificación a pantalla completa, rampa, vibración, al apagar
+  POST /alarma/apagar), `AlarmaActivity.kt`, `Llamadas.kt` (ReceptorLlamadas PHONE_STATE → /llamada
+  SONANDO/EN_CURSO/COLGADA/PERDIDA; OyenteNotificaciones v2 cuenta notificaciones nocturnas por app),
+  `Lugares.kt` (Nominatim + Open-Meteo geocoding), `Controles.kt`.
 
-## 6. Forma de trabajar
-- Igual que en los otros proyectos: Claude escribe el código en la carpeta/repo y hace push;
-  el usuario hace pull en Android Studio y prueba en la tablet/móvil.
-- Al dar cambios de código: indicar archivo, función y línea anterior/posterior.
-- Usuario en Windows.
+## 5. Decisiones tomadas con Pedro
+- Panel propio (no alojar widgets). Alarma suena en la tablet; respaldo en el móvil 5 min después que se cancela si
+  se apaga la de la tablet. Llamadas: suenan solo en el móvil; la tablet muestra quién llama sin sonar.
+- Pantalla apagada casi siempre, se enciende por eventos; anti-marcas (desplazamiento cada 3 min).
+- Modo noche con reloj tenue: APLAZADO.
+- Marcador de Claude: hooks de Claude Code (claude_hooks.md). El chat normal no puede; el % de límite no es legible.
+- Pidió v1 (lo hablado) y v2 (extras) para comparar + `cambios_propuestos_v2.txt`.
 
-## 7. Estado actual
-- Repo GitHub: **javiergasca02-dev/tabletapp** (rama main). Carpeta local del proyecto:
-  C:\Users\Pedro\AndroidStudioProjects\tabletControl (proyecto Android Studio, paquete com.tabletcontrol,
-  minSdk 25, Compose, AGP 9.5). Claude escribe los archivos directamente en la carpeta y además hace push.
-- 13 dic 2026: tablet identificada (SM-T550, Android 7.1.1) y reiniciada de fábrica.
-- **Fase 1 escrita (pendiente de probar en la tablet):**
-  - `MainActivity.kt`: pantalla completa sin barras, es pantalla de inicio (HOME), "atrás" no hace nada,
-    se muestra sobre el bloqueo. Cada 15 s decide si mantiene la pantalla encendida
-    (FLAG_KEEP_SCREEN_ON mientras ahora < despiertoHasta) y lee la batería.
-  - `ui/PanelScreen.kt`: reloj grande, fecha, batería (aviso si < 20 % sin cargar), próximo despertar,
-    "encendida hasta…", 6 tarjetas de marcador (Tiempo y ropa, Salida y tráfico, Agenda, Mercados,
-    Aire y polen, Avisos). Anti-marcas: desplaza todo ±8 dp cada 3 min. Pulsación larga en el reloj →
-    menú de pruebas (probar encendido en 1 min, mantener 10 min, apagar ya, elegir pantalla de inicio,
-    abrir ajustes de Android).
-  - `PanelPrefs.kt`: hora de despertar por día (por defecto L-V 6:00, S-D 11:00), minutos despierto (60),
-    despiertoHasta, siguienteProgramado.
-  - `Despertador.kt`: setAlarmClock para el despertar diario y de prueba; despertarPantalla() con wake lock
-    ACQUIRE_CAUSES_WAKEUP 15 s + abre MainActivity y fija despiertoHasta.
-  - `DespertarReceiver.kt` (alarma) y `ArranqueReceiver.kt` (BOOT_COMPLETED, actualización, cambio de hora).
-  - Tema oscuro con fondo negro (themes.xml).
-- Cómo se apaga la pantalla: al quitar FLAG_KEEP_SCREEN_ON se apaga según el "Tiempo de espera de pantalla"
-  de Android → el usuario debe ponerlo en 30 s o 1 min.
+## 6. Estado
+- Fase 1 probada por Pedro en la tablet ("funciona").
+- Fases 2-5 y v2: **escritas y compilando en CI (13 dic 2026), SIN PROBAR en dispositivos**. Nada de red se ha
+  podido probar desde el entorno de Claude (hosts bloqueados): formatos de APIs según documentación y RopaTiempo.
 
-## Próximo paso
-- Usuario: probar fase 1 en la tablet (ver checklist en el chat). Luego fase 2: Firebase + módulo del móvil.
-
-## 8. Pendiente del usuario
-- [x] Modelo y versión: SM-T550, Android 7.1.1.
-- [x] Carpeta de trabajo dada.
-- [x] Repo GitHub (tabletapp) y proyecto Android Studio creados.
-- [ ] Tablet: bloqueo "Ninguno", tiempo de espera de pantalla 30 s-1 min, actualizar Servicios de Google Play, activar depuración USB.
-- [ ] Comprar enchufe con temporizador.
-- [ ] Crear proyecto en Firebase con su cuenta de Google (fase 2; le guiaré).
+## 7. Próximos pasos
+1. Pedro prueba según `cambios_propuestos_v2.txt` §4 y elige v1 o v2 (o mezcla).
+2. Corregir lo que falle (mirar http://IP:8765 → columna Estado de cada fuente).
+3. Ajustar diseño en la tablet real (tamaños, qué tarjetas sobran).
+4. Pendientes/ideas: modo noche, "pasé frío/calor", importar configuración de RopaTiempo, Firebase para fuera de casa,
+   festivos 2028 (octubre 2027).

@@ -133,7 +133,8 @@ class MainActivity : ComponentActivity() {
             ultimoEncendida = encendida
         }
         val hora = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val noche = hora >= 23 || hora < 6
+        // De noche, salvo que te acabes de despertar (alarma atendida hace menos de 2 h)
+        val noche = (hora >= 23 || hora < 7) && ahora - e.alarma.atendida > 2 * 3_600_000L
         val brillo = when {
             BuildConfig.V2 && e.amanecer >= 0f -> 0.02f + 0.9f * e.amanecer
             e.alarma.sonando -> 1f

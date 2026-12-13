@@ -80,6 +80,22 @@ fun TarjetaHoy(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modifi
                 }
             }
         }
+        // v2: los próximos 5 días
+        if (BuildConfig.V2) {
+            val dias = t.casa.dias.filter { it.fecha.isAfter(ahora.toLocalDate()) }.take(5)
+            if (dias.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    dias.forEach { d ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(d.fecha.format(DateTimeFormatter.ofPattern("EEE", ES)), fontSize = 12.sp, color = C.tenue)
+                            Text(emojiTiempo(d.codigo), fontSize = 18.sp)
+                            Text("${grados(d.min)} / ${grados(d.max)}", fontSize = 12.sp, color = C.suave)
+                        }
+                    }
+                }
+            }
+        }
         // Qué ponerse
         val plan = planRopa(e.config, t, ahora) ?: return@Tarjeta
         Spacer(Modifier.height(10.dp))
