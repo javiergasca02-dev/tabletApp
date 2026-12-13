@@ -48,7 +48,12 @@ Solo te queda:
 
 No se sube a GitHub (está en `.gitignore`); los APK de la rama `builds` se compilan sin Firebase.
 
-## 3. Otras cosas
+## 3. Tras la actualización del 13 dic (noche)
+- En Android Studio: **File → Sync Project with Gradle Files** y vuelve a instalar **los dos** (app en la tablet, movil en el móvil).
+- En `app\src\main\java\com\tabletcontrol\datos\` quedan 12 archivos vacíos (ahora viven en `comun`): puedes borrar esa carpeta.
+- En el móvil, la primera vez pedirá el permiso del calendario desde la tarjeta Agenda.
+
+## 4. Otras cosas
 - Comprar el **enchufe con temporizador** para la tablet (2-3 h de carga al día, o más si ves que no llega).
 - **Marcador de Claude**: doble clic en `marcador_claude\instalar.bat` y escribe la IP de la tablet (más en `claude_hooks.md`).
 - Puedes borrar 4 archivos viejos que dejé vacíos en `app\src\main\java\com\tabletcontrol`:

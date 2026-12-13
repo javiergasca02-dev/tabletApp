@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 2026-12-13 (23:45) · Móvil nuevo, con el estilo de RopaTiempo y finanzas_app
+- **Pantalla «Hoy» en el móvil** con lo mismo que la tablet: qué ponerte (iconos de grosor de RopaTiempo),
+  cuándo salir e incidencias, finanzas (avance / directo / resumen del día, fondos que se abren como en
+  finanzas_app, tus acciones con gráfico), VPO, aire y polen, agenda y recordatorios.
+- **Ficha completa de la tablet**: en línea o no (wifi o internet), batería, alarma (y si coincide con la
+  del móvil), si tiene tus últimos ajustes, pantalla, Claude, avisos, llamadas perdidas y **qué datos le
+  faltan** (con el error de cada uno). La tablet la publica en `GET /estado` y en la nube.
+- **Misma lógica en los dos**: el paquete `datos` (tiempo, ropa, rutas, DGT, Consorcio, Cercanías,
+  mercados y finanzas_app, VPO, aire, agenda) pasa de `app` a `comun`; el móvil lo usa tal cual.
+- Ajustes con menú de tarjetas, botones − / + y reloj como RopaTiempo; accesos grandes de colores como la app de VPO.
+- Archivos: `movil/.../ui/Tema.kt`, `Estilo.kt`, `Hoy.kt`, `Ajustes.kt`, `movil/.../DatosMovil.kt`,
+  `Destinos.kt`, `MainActivity.kt` (nueva); `app/.../Informe.kt`; `comun/.../datos/*`.
+
 ## 2026-12-13 · Firebase configurado y marcador de Claude automático
 - Firebase (proyecto `panel-tablet-7848b`): Realtime Database en Bélgica, reglas
   `/paneles/{código ≥32}` solo con sesión, acceso anónimo activado, 3 apps Android
