@@ -195,14 +195,7 @@ class PanelServicio : Service() {
     private fun publicarEstado() {
         val e = Panel.actual
         if (!Nube.activa || e.config.codigoNube.isBlank()) return
-        Nube.escribir(e.config.codigoNube, "estado", JSONObject()
-            .put("visto", System.currentTimeMillis())
-            .put("sabor", if (BuildConfig.V2) "v2" else "v1")
-            .put("ip", e.ip)
-            .put("bateria", Bateria.estado.first)
-            .put("cargando", Bateria.estado.second)
-            .put("alarma", e.alarma.toJson())
-            .put("configVersion", e.config.version))
+        Nube.escribir(e.config.codigoNube, "estado", Informe.json())
     }
 
     private fun limpiarCaducados() {

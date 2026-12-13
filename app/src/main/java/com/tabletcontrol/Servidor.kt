@@ -146,6 +146,8 @@ class Servidor(private val context: Context, private val puerto: Int, private va
                 .put("ip", e.ip)
                 .put("config", e.config.version).toString())
 
+            "GET /estado" -> Triple(200, json, Informe.json().toString())
+
             "GET /config" -> Triple(200, json, e.config.toJson().toString())
 
             "POST /config" -> {

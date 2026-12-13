@@ -1,6 +1,6 @@
 package com.tabletcontrol.datos
 
-import com.tabletcontrol.R
+import com.tabletcontrol.comun.R
 import com.tabletcontrol.comun.ConfigPanel
 import com.tabletcontrol.comun.Destino
 import com.tabletcontrol.comun.horaTexto

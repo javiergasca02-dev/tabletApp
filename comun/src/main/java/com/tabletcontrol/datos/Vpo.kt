@@ -1,6 +1,5 @@
 package com.tabletcontrol.datos
 
-import com.tabletcontrol.Almacen
 import com.tabletcontrol.comun.ConfigPanel
 import com.tabletcontrol.comun.Http
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +33,13 @@ data class InfoVpo(
     val actualizado: String
 )
 
-suspend fun cargarVpo(cfg: ConfigPanel, almacen: Almacen): InfoVpo = withContext(Dispatchers.IO) {
+/** [vistas]: noticias ya vistas (id → cuándo) para marcar las nuevas; cada app las guarda a su manera. */
+interface VistasVpo {
+    fun vpoVistas(): Map<String, Long>
+    fun guardarVpoVistas(m: Map<String, Long>)
+}
+
+suspend fun cargarVpo(cfg: ConfigPanel, almacen: VistasVpo): InfoVpo = withContext(Dispatchers.IO) {
     val t = System.currentTimeMillis() / 3_600_000
     val noticiasJ = JSONObject(Http.get("$VPO/noticias.json?t=$t", 20_000))
     val promosJ = JSONObject(Http.get("$VPO/promociones.json?t=$t", 30_000))

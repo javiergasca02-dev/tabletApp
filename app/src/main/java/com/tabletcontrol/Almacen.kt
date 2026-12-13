@@ -6,7 +6,7 @@ import com.tabletcontrol.comun.EstadoAlarma
 import org.json.JSONObject
 
 /** Lo que tiene que sobrevivir a un reinicio de la tablet. */
-class Almacen(context: Context) {
+class Almacen(context: Context) : com.tabletcontrol.datos.VistasVpo {
 
     private val p = context.applicationContext.getSharedPreferences("panel", Context.MODE_PRIVATE)
 
@@ -32,12 +32,12 @@ class Almacen(context: Context) {
         set(v) { p.edit().putLong("pospuesta_inst", v).apply() }
 
     /** Noticias de VPO ya vistas (para marcar las nuevas con 🆕). id -> primera vez vista (ms). */
-    fun vpoVistas(): Map<String, Long> = runCatching {
+    override fun vpoVistas(): Map<String, Long> = runCatching {
         val o = JSONObject(p.getString("vpo_vistas", "{}")!!)
         o.keys().asSequence().associateWith { o.optLong(it) }
     }.getOrDefault(emptyMap())
 
-    fun guardarVpoVistas(m: Map<String, Long>) {
+    override fun guardarVpoVistas(m: Map<String, Long>) {
         p.edit().putString("vpo_vistas", JSONObject(m as Map<*, *>).toString()).apply()
     }
 

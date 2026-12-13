@@ -23,7 +23,7 @@ data class Tableta(val nombre: String, val host: String, val puerto: Int, val sa
 }
 
 /** Lo que guarda el móvil: la configuración (el móvil manda) y las tablets conocidas. */
-class AlmacenMovil(context: Context) {
+class AlmacenMovil(context: Context) : com.tabletcontrol.datos.VistasVpo {
     private val p = context.applicationContext.getSharedPreferences("movil", Context.MODE_PRIVATE)
 
     var config: ConfigPanel
@@ -76,6 +76,16 @@ class AlmacenMovil(context: Context) {
         get() = p.getBoolean("enviar_bateria", true)
         set(v) { p.edit().putBoolean("enviar_bateria", v).apply() }
 
+    // Noticias de VPO ya vistas (igual que en la tablet), para marcar las nuevas
+    override fun vpoVistas(): Map<String, Long> = runCatching {
+        val o = JSONObject(p.getString("vpo_vistas", "{}")!!)
+        o.keys().asSequence().associateWith { o.getLong(it) }
+    }.getOrDefault(emptyMap())
+
+    override fun guardarVpoVistas(m: Map<String, Long>) {
+        p.edit().putString("vpo_vistas", JSONObject(m as Map<*, *>).toString()).apply()
+    }
+
     fun nocheJson(): JSONObject = runCatching { JSONObject(p.getString("noche", "{}")!!) }.getOrDefault(JSONObject())
     fun guardarNoche(o: JSONObject) { p.edit().putString("noche", o.toString()).apply() }
 }
@@ -123,6 +133,14 @@ object Conexion {
             alm.tabletas = (ok + alm.tabletas.filter { v -> ok.none { it.puerto == v.puerto } }).distinctBy { it.puerto }
         }
         return ok
+    }
+
+    /** Ficha completa de la primera tablet que responda en la wifi (GET /estado). */
+    fun estadoTablet(context: Context, timeoutMs: Int = 3_000): JSONObject? {
+        for (t in AlmacenMovil(context).tabletas) {
+            runCatching { JSONObject(Http.get("${t.url}/estado", timeoutMs)) }.getOrNull()?.let { return it.put("_via", "wifi") }
+        }
+        return null
     }
 
     fun ping(t: Tableta): Tableta? = runCatching {
