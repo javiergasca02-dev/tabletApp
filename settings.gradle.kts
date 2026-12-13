@@ -25,5 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "TabletControl"
 // app = panel de la tablet · movil = app del móvil · comun = protocolo y lógica compartida
 include(":app")
-//include(":movil")
+include(":movil")
 include(":comun")
