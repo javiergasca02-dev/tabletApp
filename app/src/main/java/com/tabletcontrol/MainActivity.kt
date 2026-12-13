@@ -87,7 +87,11 @@ class MainActivity : ComponentActivity() {
             probarVoz = { Voz.buenosDias(this) },
             tocar = { Pantalla.despertar(this, 5) },
             guiaVista = { Almacen(this).guiaVista = true },
-            mostrarGuiaAlEmpezar = !Almacen(this).guiaVista
+            mostrarGuiaAlEmpezar = !Almacen(this).guiaVista,
+            usarTablet = { usarTabletNormal() },
+            permisoPantalla = {
+                abrir(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
+            }
         )
 
         setContent {
@@ -115,6 +119,49 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         ocultarBarras()
         aplicarPantalla()
+        restaurarTiempoPantalla()
+    }
+
+    // ---------- Usar la tablet como siempre ----------
+
+    /**
+     * Abre el escritorio habitual de la tablet (el de Samsung). El panel sigue siendo la pantalla de inicio:
+     * con el botón Inicio se vuelve aquí, y la alarma y las llamadas siguen saliendo por encima.
+     */
+    private fun usarTabletNormal() {
+        val inicio = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val otros = packageManager.queryIntentActivities(inicio, 0).map { it.activityInfo }.filter {
+            !it.packageName.startsWith("com.tabletcontrol") &&
+                it.packageName != "com.android.settings" && it.packageName != "com.android.provision"
+        }
+        val elegido = otros.firstOrNull { it.packageName.contains("launcher", true) } ?: otros.firstOrNull()
+        alargarTiempoPantalla()
+        val ok = elegido != null && abrir(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClassName(elegido.packageName, elegido.name)
+        )
+        // Si no hay otro escritorio, al menos los ajustes de Android
+        if (!ok) abrir(Intent(Settings.ACTION_SETTINGS))
+    }
+
+    /** Mientras usas la tablet normal, la pantalla aguanta 5 minutos (si se ha dado el permiso). */
+    private fun alargarTiempoPantalla() {
+        if (!Settings.System.canWrite(this)) return
+        runCatching {
+            val actual = Settings.System.getInt(contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 30_000)
+            if (actual < 300_000) {
+                Almacen(this).tiempoPantallaOriginal = actual
+                Settings.System.putInt(contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 300_000)
+            }
+        }
+    }
+
+    /** Al volver al panel, la pantalla vuelve a apagarse rápido como antes. */
+    private fun restaurarTiempoPantalla() {
+        val alm = Almacen(this)
+        val original = alm.tiempoPantallaOriginal
+        if (original <= 0 || !Settings.System.canWrite(this)) return
+        runCatching { Settings.System.putInt(contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, original) }
+        alm.tiempoPantallaOriginal = 0
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

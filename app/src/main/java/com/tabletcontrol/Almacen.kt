@@ -41,6 +41,11 @@ class Almacen(context: Context) {
         p.edit().putString("vpo_vistas", JSONObject(m as Map<*, *>).toString()).apply()
     }
 
+    /** Tiempo de pantalla de Android antes de salir al escritorio normal (ms), 0 = nada que restaurar. */
+    var tiempoPantallaOriginal: Int
+        get() = p.getInt("tiempo_pantalla", 0)
+        set(v) { p.edit().putInt("tiempo_pantalla", v).apply() }
+
     var guiaVista: Boolean
         get() = p.getBoolean("guia_vista", false)
         set(v) { p.edit().putBoolean("guia_vista", v).apply() }

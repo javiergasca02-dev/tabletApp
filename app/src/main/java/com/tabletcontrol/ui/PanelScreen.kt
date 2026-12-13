@@ -83,7 +83,11 @@ class AccionesPanel(
     /** Al tocar la pantalla: que no se apague en unos minutos. */
     val tocar: () -> Unit,
     val guiaVista: () -> Unit,
-    val mostrarGuiaAlEmpezar: Boolean
+    val mostrarGuiaAlEmpezar: Boolean,
+    /** Salir al escritorio normal de la tablet (internet, otras apps). Se vuelve con el botón Inicio. */
+    val usarTablet: () -> Unit,
+    /** Permiso para alargar el tiempo de pantalla mientras se usa la tablet normal. */
+    val permisoPantalla: () -> Unit
 )
 
 /** ¿Estamos en el rato de "antes de dormir"? */
@@ -129,7 +133,7 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
             ) {
                 Box(Modifier.fillMaxSize().offset(desp.first.dp, desp.second.dp)) {
                     if (enRatoNoche(e, ahora) && !e.alarma.sonando) PantallaNoche(e, ahora, ahoraMs, onMenu = { menu = true })
-                    else PantallaDia(e, ahora, ahoraMs, onMenu = { menu = true }, onGuia = { guia = true })
+                    else PantallaDia(e, ahora, ahoraMs, onMenu = { menu = true }, onGuia = { guia = true }, onUsarTablet = acciones.usarTablet)
                 }
 
                 // Capas por encima, de menos a más importante
@@ -147,7 +151,7 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
 // ---------------------------------------------------------------- Pantalla de día
 
 @Composable
-private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit) {
+private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit, onUsarTablet: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Cabecera(e, ahora, ahoraMs, onMenu)
         Spacer(Modifier.height(8.dp))
@@ -166,7 +170,7 @@ private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onM
             }
         }
         Spacer(Modifier.height(6.dp))
-        BarraInferior(e, ahoraMs, onGuia)
+        BarraInferior(e, ahoraMs, onGuia, onUsarTablet)
     }
 }
 
@@ -242,7 +246,7 @@ private fun TextoBateria() {
 }
 
 @Composable
-private fun BarraInferior(e: PanelEstado, ahoraMs: Long, onGuia: () -> Unit) {
+private fun BarraInferior(e: PanelEstado, ahoraMs: Long, onGuia: () -> Unit, onUsarTablet: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
         when {
             e.config.version == 0L -> Linea(
@@ -252,6 +256,12 @@ private fun BarraInferior(e: PanelEstado, ahoraMs: Long, onGuia: () -> Unit) {
             e.claude.estado != "inactivo" -> BarraClaude(e, ahoraMs, Modifier.weight(1f))
             else -> Linea("Toca la pantalla para que no se apague · Mantén pulsada la hora para el menú", T.mini, C.tenue, modifier = Modifier.weight(1f))
         }
+        // Botoncito para usar la tablet como siempre (se vuelve al panel con el botón Inicio)
+        Box(
+            Modifier.size(26.dp).background(C.tarjeta2, CircleShape).clickable { onUsarTablet() },
+            contentAlignment = Alignment.Center
+        ) { Text("📱", fontSize = 12.sp) }
+        Spacer(Modifier.width(8.dp))
         Box(
             Modifier.size(26.dp).background(C.tarjeta2, CircleShape).clickable { onGuia() },
             contentAlignment = Alignment.Center
@@ -430,6 +440,7 @@ private val PASOS_GUIA = listOf(
     "👆" to "Si tocas la pantalla en cualquier sitio, se queda encendida 5 minutos más.",
     "👕" to "«Qué ponerte» te dice la ropa según el frío que hará mientras estés fuera, y si llevar paraguas.",
     "📞" to "Si te llaman, aquí verás quién es. El que suena es el móvil.",
+    "🌐" to "Para usar la tablet como siempre (internet, otras apps), pulsa el botoncito 📱 de abajo a la derecha. Para volver al panel, pulsa el botón Inicio de la tablet.",
     "🌙" to "Por la noche verás un resumen para mañana; después la pantalla se apaga hasta la hora de despertar.",
     "📱" to "Todo se cambia desde la app «Panel móvil» del teléfono: horas, sitios, recordatorios…",
     "⚙️" to "Para pruebas y ajustes, mantén pulsada la hora grande de arriba."
@@ -476,6 +487,7 @@ private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onGuia: () -> Unit, onCe
                 Text("Versión ${if (BuildConfig.V2) "2" else "1"} · dirección ${e.ip}:${BuildConfig.PUERTO}", fontSize = 13.sp, color = C.suave)
                 Spacer(Modifier.height(6.dp))
                 boton("❓ Ver la guía", onGuia)()
+                boton("🌐 Usar la tablet normal (internet, apps)", a.usarTablet)()
                 boton("🔆 Dejar encendida 30 minutos", { a.mantenerEncendida(30) })()
                 boton("🌙 Apagar la pantalla ya", a.apagarYa)()
                 boton("🔄 Actualizar los datos", a.actualizar)()
@@ -484,6 +496,7 @@ private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onGuia: () -> Unit, onCe
                 boton("💡 Probar el encendido automático (1 minuto)", a.probarEncendido)()
                 boton("🔐 Dar permiso al calendario", a.permisos)()
                 boton("🔋 Que Android no la duerma", a.bateria)()
+                boton("⏱️ Permitir pantalla encendida al usar la tablet", a.permisoPantalla)()
                 boton("🏠 Elegir pantalla de inicio", a.elegirInicio)()
                 boton("⚙️ Ajustes de Android", a.abrirAjustes)()
             }
