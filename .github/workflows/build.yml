@@ -1,0 +1,47 @@
+name: Compilar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Compilar APKs
+        run: |
+          chmod +x gradlew
+          set +e
+          ./gradlew assembleDebug --no-daemon --stacktrace > build.log 2>&1
+          echo "EXIT=$?" >> build.log
+          true
+      - name: Guardar log y APKs en la rama builds
+        run: |
+          SHA=${GITHUB_SHA::7}
+          mkdir -p /tmp/out
+          cp build.log /tmp/out/build-$SHA.log
+          grep -E "^e: |error:|FAILURE|What went wrong|BUILD (SUCCESSFUL|FAILED)|EXIT=" -A3 build.log | head -200 > /tmp/out/resumen-$SHA.txt || true
+          find . -path '*/build/outputs/apk/*' -name '*.apk' -exec cp {} /tmp/out/ \;
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git fetch origin builds || true
+          if git rev-parse --verify origin/builds >/dev/null 2>&1; then
+            git checkout -B builds origin/builds
+          else
+            git checkout --orphan builds; git rm -rf . >/dev/null
+          fi
+          rm -f *.apk
+          cp /tmp/out/* .
+          echo "$SHA" > ULTIMO.txt
+          git add -A
+          git commit -m "build $SHA" || true
+          git push origin builds
