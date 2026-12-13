@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.TabletControl" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Tema oscuro y fondo negro para que no haya destello blanco al encender -->
+    <style name="Theme.TabletControl" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>

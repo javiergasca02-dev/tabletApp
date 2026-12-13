@@ -55,7 +55,7 @@ Dos apps en el mismo repo:
 
 ## 5. Fases
 1. **Base de la tablet:** arranque automático, pantalla fija sin tocar, modo día,
-   encendido por eventos, anti-marcas. ← SIGUIENTE
+   encendido por eventos, anti-marcas. ← ESCRITA, PENDIENTE DE PROBAR
 2. **Firebase + app compañera:** ajustes desde el móvil, alarma en tablet con respaldo
    en móvil, aviso de llamadas.
 3. **Tiempo, ropa, incidencias y "sal a las…".**
@@ -70,15 +70,35 @@ Dos apps en el mismo repo:
 - Usuario en Windows.
 
 ## 7. Estado actual
-- 13 dic 2026: idea y decisiones cerradas. Carpeta local: C:\Users\Pedro\AndroidStudioProjects\tabletControl.
-  Tablet identificada (SM-T550, Android 7.1.1) y reiniciada de fábrica.
-  Pendiente: crear proyecto en Android Studio (módulo app = panel tablet, minSdk 25) y repo GitHub.
-  Después Claude añade el módulo del móvil y empieza la fase 1.
+- Repo GitHub: **javiergasca02-dev/tabletapp** (rama main). Carpeta local del proyecto:
+  C:\Users\Pedro\AndroidStudioProjects\tabletControl (proyecto Android Studio, paquete com.tabletcontrol,
+  minSdk 25, Compose, AGP 9.5). Claude escribe los archivos directamente en la carpeta y además hace push.
+- 13 dic 2026: tablet identificada (SM-T550, Android 7.1.1) y reiniciada de fábrica.
+- **Fase 1 escrita (pendiente de probar en la tablet):**
+  - `MainActivity.kt`: pantalla completa sin barras, es pantalla de inicio (HOME), "atrás" no hace nada,
+    se muestra sobre el bloqueo. Cada 15 s decide si mantiene la pantalla encendida
+    (FLAG_KEEP_SCREEN_ON mientras ahora < despiertoHasta) y lee la batería.
+  - `ui/PanelScreen.kt`: reloj grande, fecha, batería (aviso si < 20 % sin cargar), próximo despertar,
+    "encendida hasta…", 6 tarjetas de marcador (Tiempo y ropa, Salida y tráfico, Agenda, Mercados,
+    Aire y polen, Avisos). Anti-marcas: desplaza todo ±8 dp cada 3 min. Pulsación larga en el reloj →
+    menú de pruebas (probar encendido en 1 min, mantener 10 min, apagar ya, elegir pantalla de inicio,
+    abrir ajustes de Android).
+  - `PanelPrefs.kt`: hora de despertar por día (por defecto L-V 6:00, S-D 11:00), minutos despierto (60),
+    despiertoHasta, siguienteProgramado.
+  - `Despertador.kt`: setAlarmClock para el despertar diario y de prueba; despertarPantalla() con wake lock
+    ACQUIRE_CAUSES_WAKEUP 15 s + abre MainActivity y fija despiertoHasta.
+  - `DespertarReceiver.kt` (alarma) y `ArranqueReceiver.kt` (BOOT_COMPLETED, actualización, cambio de hora).
+  - Tema oscuro con fondo negro (themes.xml).
+- Cómo se apaga la pantalla: al quitar FLAG_KEEP_SCREEN_ON se apaga según el "Tiempo de espera de pantalla"
+  de Android → el usuario debe ponerlo en 30 s o 1 min.
+
+## Próximo paso
+- Usuario: probar fase 1 en la tablet (ver checklist en el chat). Luego fase 2: Firebase + módulo del móvil.
 
 ## 8. Pendiente del usuario
 - [x] Modelo y versión: SM-T550, Android 7.1.1.
 - [x] Carpeta de trabajo dada.
-- [ ] Crear repo en GitHub y proyecto en Android Studio.
-- [ ] Tablet: bloqueo "Ninguno", actualizar Servicios de Google Play, activar depuración USB.
+- [x] Repo GitHub (tabletapp) y proyecto Android Studio creados.
+- [ ] Tablet: bloqueo "Ninguno", tiempo de espera de pantalla 30 s-1 min, actualizar Servicios de Google Play, activar depuración USB.
 - [ ] Comprar enchufe con temporizador.
 - [ ] Crear proyecto en Firebase con su cuenta de Google (fase 2; le guiaré).
