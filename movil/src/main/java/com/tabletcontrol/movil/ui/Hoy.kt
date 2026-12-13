@@ -100,6 +100,7 @@ fun PantallaHoy(
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("⏰ Despertador") }, onClick = { menu = false; acciones.abrir(Pantalla.DESPERTADOR) })
                     DropdownMenuItem(text = { Text("🧭 Casa y destinos") }, onClick = { menu = false; acciones.abrir(Pantalla.DESTINOS) })
+                    DropdownMenuItem(text = { Text("🏠 Casa: notas, compra, fotos") }, onClick = { menu = false; acciones.abrir(Pantalla.CASA) })
                     DropdownMenuItem(text = { Text("📌 Recordatorios") }, onClick = { menu = false; acciones.abrir(Pantalla.RECORDATORIOS) })
                     DropdownMenuItem(text = { Text("❓ Guía rápida") }, onClick = { menu = false; acciones.abrir(Pantalla.GUIA) })
                     DropdownMenuItem(text = { Text("⚙ Configuración") }, onClick = { menu = false; acciones.abrir(Pantalla.AJUSTES) })
@@ -111,8 +112,8 @@ fun PantallaHoy(
             // Accesos grandes, como el inicio de la app de VPO
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 BotonGrande("⏰", "Alarma", Info, Modifier.weight(1f)) { acciones.abrir(Pantalla.DESPERTADOR) }
+                BotonGrande("🏠", "Casa", Warn, Modifier.weight(1f)) { acciones.abrir(Pantalla.CASA) }
                 BotonGrande("🧭", "Destinos", Up, Modifier.weight(1f)) { acciones.abrir(Pantalla.DESTINOS) }
-                BotonGrande("📌", "Notas", Warn, Modifier.weight(1f)) { acciones.abrir(Pantalla.RECORDATORIOS) }
                 BotonGrande("⚙", "Ajustes", Violeta, Modifier.weight(1f)) { acciones.abrir(Pantalla.AJUSTES) }
             }
             TarjetaTablet(cfg, tablet, conexion, acciones)

@@ -26,7 +26,7 @@ object Informe {
         val fin = d.mercados.valor
         return JSONObject()
             .put("visto", System.currentTimeMillis())
-            .put("sabor", if (BuildConfig.V2) "v2" else "v1")
+            .put("sabor", if (BuildConfig.V3) "v3" else if (BuildConfig.V2) "v2" else "v1")
             .put("version", BuildConfig.VERSION_NAME)
             .put("ip", e.ip)
             .put("bateria", Bateria.estado.first)
@@ -41,5 +41,7 @@ object Informe {
             .put("finanzasError", fin?.errorFinanzas ?: "")
             .put("finanzasResumen", fin?.finanzas != null)
             .put("fuentes", fuentes)
+            .put("v3", BuildConfig.V3)
+            .put("casa", if (BuildConfig.V3) Casa.json() else JSONObject.NULL)
     }
 }

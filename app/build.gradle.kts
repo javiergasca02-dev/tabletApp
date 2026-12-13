@@ -27,6 +27,7 @@ android {
         create("v1") {
             dimension = "edicion"
             buildConfigField("boolean", "V2", "false")
+            buildConfigField("boolean", "V3", "false")
             buildConfigField("int", "PUERTO", "8765")
             camposFirebase("com.tabletcontrol")
             resValue("string", "app_name", "Panel")
@@ -36,9 +37,22 @@ android {
             applicationIdSuffix = ".v2"
             versionNameSuffix = "-v2"
             buildConfigField("boolean", "V2", "true")
+            buildConfigField("boolean", "V3", "false")
             buildConfigField("int", "PUERTO", "8766")
             camposFirebase("com.tabletcontrol.v2")
             resValue("string", "app_name", "Panel v2")
+        }
+        // v3 = "Panel de casa": v2 + tarjetas a elegir, notas de casa, lista de la compra,
+        // temporizadores, sonidos para dormir y marco de fotos (ver VISION_V3.md)
+        create("v3") {
+            dimension = "edicion"
+            applicationIdSuffix = ".v3"
+            versionNameSuffix = "-v3"
+            buildConfigField("boolean", "V2", "true")
+            buildConfigField("boolean", "V3", "true")
+            buildConfigField("int", "PUERTO", "8767")
+            camposFirebase("com.tabletcontrol.v3")
+            resValue("string", "app_name", "Panel de casa")
         }
     }
 

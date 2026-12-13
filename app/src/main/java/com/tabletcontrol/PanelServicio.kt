@@ -60,6 +60,7 @@ class PanelServicio : Service() {
         super.onCreate()
         almacen = Almacen(this)
         actualizador = Actualizador(this)
+        Casa.iniciar(this)
         primerPlano()
 
         // Recuperar lo guardado
@@ -150,6 +151,12 @@ class PanelServicio : Service() {
 
     private fun aplicarConfig(cfg: ConfigPanel) {
         val nueva = if (cfg.version == 0L) cfg.copy(version = System.currentTimeMillis()) else cfg
+        if (BuildConfig.V3) {
+            // v3: notas nuevas encienden la pantalla un momento; se olvidan las marcas de lo que ya no existe
+            val antes = Panel.actual.config.notas.map { it.id }.toSet()
+            if (nueva.notas.any { it.id !in antes } && Panel.actual.config.version > 0L) Pantalla.despertar(this, 3)
+            Casa.limpiar(nueva.notas.map { it.id }.toSet(), nueva.compra.map { it.id }.toSet())
+        }
         almacen.config = nueva
         Panel.cambiar { it.copy(config = nueva) }
         AlarmaTablet.reprogramar(this)
@@ -186,6 +193,10 @@ class PanelServicio : Service() {
                         Pantalla.despertar(this, a.minutos.coerceAtMost(5))
                     }
                     "actualizar" -> ambito.launch { actualizador.ciclo(forzar = true) }
+                    // v3
+                    "temporizador" -> if (BuildConfig.V3) Casa.temporizador(o.optInt("minutos", 5).coerceIn(1, 600), o.optString("nombre"))
+                    "sonido" -> if (BuildConfig.V3) Casa.sonido(TipoSonido.de(o.optString("sonido")), o.optInt("minutos", 45))
+                    "parar_sonido" -> Casa.pararSonido()
                 }
             }
         )

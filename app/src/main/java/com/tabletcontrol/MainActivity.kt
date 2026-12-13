@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
             elegirInicio = { if (!abrir(Intent(Settings.ACTION_HOME_SETTINGS))) abrir(Intent(Settings.ACTION_SETTINGS)) },
             cerrarAviso = { Panel.cambiar { it.copy(aviso = null) } },
             probarVoz = { Voz.buenosDias(this) },
-            tocar = { Pantalla.despertar(this, 5) },
+            tocar = { Pantalla.despertar(this, 5); Casa.tocar() },
             guiaVista = { Almacen(this).guiaVista = true },
             mostrarGuiaAlEmpezar = !Almacen(this).guiaVista,
             usarTablet = { usarTabletNormal() },

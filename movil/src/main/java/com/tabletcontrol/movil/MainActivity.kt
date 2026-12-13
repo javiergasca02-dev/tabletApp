@@ -38,6 +38,8 @@ import com.tabletcontrol.comun.Nube
 import com.tabletcontrol.movil.ui.AccionesHoy
 import com.tabletcontrol.movil.ui.Pantalla
 import com.tabletcontrol.movil.ui.PantallaAjustes
+import com.tabletcontrol.movil.ui.PantallaCasa
+import com.tabletcontrol.movil.ui.PantallaModulos
 import com.tabletcontrol.movil.ui.PantallaClaude
 import com.tabletcontrol.movil.ui.PantallaConexion
 import com.tabletcontrol.movil.ui.PantallaDespertador
@@ -149,6 +151,25 @@ private fun App() {
         }
     }
 
+    /** v3: orden a la tablet con cuerpo propio (temporizador, sonido, fotos); fuera de casa va por la nube. */
+    fun ordenCasa(ruta: String, cuerpo: JSONObject) {
+        ambito.launch {
+            val n = withContext(Dispatchers.IO) { Conexion.enviar(ctx, ruta, cuerpo, buscarSiNo = true) }
+            val tipo = when (ruta) {
+                "/temporizador" -> "temporizador"
+                "/sonido" -> if (cuerpo.optString("sonido") == "parar") "parar_sonido" else "sonido"
+                else -> ""
+            }
+            val ok = when (tipo) { "temporizador" -> "⏲️ Temporizador en marcha"; "sonido" -> "🌙 Sonido en marcha"; "parar_sonido" -> "Sonido parado"; else -> "Hecho" }
+            if (n == 0 && Nube.activa && tipo.isNotEmpty()) {
+                Nube.escribir(cfg.codigoNube, "orden", JSONObject(cuerpo.toString()).put("tipo", tipo).put("t", System.currentTimeMillis()))
+                aviso("$ok (por internet)")
+            } else aviso(if (n > 0) ok else "⚠️ No se encontró la tablet")
+            delay(1_500)
+            tabletWifi = withContext(Dispatchers.IO) { Conexion.estadoTablet(ctx) }
+        }
+    }
+
     // Cada cambio se envía a la tablet (un segundo después del último toque)
     LaunchedEffect(cambios) {
         if (cambios == 0) return@LaunchedEffect
@@ -214,6 +235,8 @@ private fun App() {
                 Pantalla.DESTINOS -> PantallaDestinos(cfg, ::guardar, nuevoDestino, m)
                 Pantalla.RECORDATORIOS -> PantallaRecordatorios(cfg, ::guardar, m)
                 Pantalla.GUIA -> PantallaGuia(m)
+                Pantalla.CASA -> PantallaCasa(cfg, ::guardar, tablet, ::ordenCasa, ::aviso, m)
+                Pantalla.MODULOS -> PantallaModulos(cfg, ::guardar, m)
                 Pantalla.CONEXION -> PantallaConexion(cfg, tabletas, conexion, buscando,
                     onBuscar = {
                         buscando = true; conexion = "Buscando…"

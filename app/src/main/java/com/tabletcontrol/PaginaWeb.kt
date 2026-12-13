@@ -31,7 +31,7 @@ object PaginaWeb {
 <style>body{font-family:system-ui,sans-serif;background:#111;color:#eee;max-width:760px;margin:24px auto;padding:0 16px}
 td,th{padding:4px 10px;border-bottom:1px solid #333;text-align:left}code,pre{background:#222;padding:2px 6px;border-radius:4px}pre{padding:10px;overflow:auto}
 h1{font-weight:300}.k{color:#9e9e9e}</style></head><body>
-<h1>${esc(context.getString(R.string.app_name))} · ${if (BuildConfig.V2) "v2" else "v1"}</h1>
+<h1>${esc(context.getString(R.string.app_name))} · ${if (BuildConfig.V3) "v3" else if (BuildConfig.V2) "v2" else "v1"}</h1>
 <p class="k">IP $ip · puerto $puerto · versión ${BuildConfig.VERSION_NAME}</p>
 <h2>Alarma</h2>
 <p>Próxima alarma: <b>${h(e.alarma.proxima)}</b>${if (e.alarma.proxima > 0) " (dentro de " + Alarmas.faltaTexto(ahora, e.alarma.proxima) + ")" else ""}<br>

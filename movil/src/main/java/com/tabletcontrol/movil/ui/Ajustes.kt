@@ -80,6 +80,8 @@ enum class Pantalla(val titulo: String, val padre: Pantalla?) {
     DESTINOS("Casa y destinos", HOY),
     RECORDATORIOS("Recordatorios", HOY),
     GUIA("Guía rápida", HOY),
+    CASA("Casa", HOY),
+    MODULOS("Tarjetas del panel", AJUSTES),
     CONEXION("Conexión con la tablet", AJUSTES),
     ROPA("Ropa", AJUSTES),
     PANTALLA_TABLET("Pantalla de la tablet", AJUSTES),
@@ -98,6 +100,7 @@ private val PADDING = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
 fun PantallaAjustes(abrir: (Pantalla) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.verticalScroll(rememberScrollState()).then(PADDING)) {
         MenuCard("📶", "Conexión con la tablet", "Buscarla en la wifi, IP a mano y nube") { abrir(Pantalla.CONEXION) }
+        MenuCard("🧩", "Tarjetas del panel (v3)", "Qué se ve en la tablet y en qué orden") { abrir(Pantalla.MODULOS) }
         MenuCard("⏰", "Despertador", "Hora de cada día, respaldo en el móvil y posponer") { abrir(Pantalla.DESPERTADOR) }
         MenuCard("🧭", "Casa y destinos", "Dónde vives, a dónde vas y cómo") { abrir(Pantalla.DESTINOS) }
         MenuCard("🧣", "Ropa", "A qué temperatura recomienda cada capa (como RopaTiempo)") { abrir(Pantalla.ROPA) }

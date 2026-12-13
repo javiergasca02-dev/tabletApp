@@ -152,7 +152,7 @@ object Conexion {
     fun manual(context: Context, texto: String): Tableta? {
         val limpio = texto.trim().removePrefix("http://").trimEnd('/')
         val host = limpio.substringBefore(':')
-        val puertos = limpio.substringAfter(':', "").toIntOrNull()?.let { listOf(it) } ?: listOf(Protocolo.PUERTO_V1, Protocolo.PUERTO_V2)
+        val puertos = limpio.substringAfter(':', "").toIntOrNull()?.let { listOf(it) } ?: listOf(Protocolo.PUERTO_V1, Protocolo.PUERTO_V2, Protocolo.PUERTO_V3)
         val ok = puertos.mapNotNull { ping(Tableta("Panel", host, it)) }
         if (ok.isEmpty()) return null
         val alm = AlmacenMovil(context)

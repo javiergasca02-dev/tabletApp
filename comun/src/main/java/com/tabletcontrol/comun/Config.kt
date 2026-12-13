@@ -101,6 +101,42 @@ data class Recordatorio(val id: String, val texto: String, val dia: String = "")
     }
 }
 
+/** v3 · Nota de casa ("de la nevera"): un mensaje que se queda en la tablet hasta que lo borras. */
+data class Nota(val id: String, val texto: String, val de: String = "", val hora: Long = 0L, val color: Int = 0) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("texto", texto).put("de", de).put("hora", hora).put("color", color)
+
+    companion object {
+        fun fromJson(o: JSONObject) = Nota(o.optString("id"), o.optString("texto"), o.optString("de"), o.optLong("hora"), o.optInt("color"))
+    }
+}
+
+/** v3 · Algo de la lista de la compra. */
+data class ItemCompra(val id: String, val texto: String) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("texto", texto)
+
+    companion object {
+        fun fromJson(o: JSONObject) = ItemCompra(o.optString("id"), o.optString("texto"))
+    }
+}
+
+/** v3 · Tarjetas que puede llevar el panel (el usuario elige cuáles y en qué orden). */
+enum class Modulo(val id: String, val titulo: String, val emoji: String, val descripcion: String) {
+    ROPA("ropa", "Qué ponerte", "👕", "Tiempo de las horas que pasas fuera y la ropa por capas"),
+    SALIDA("salida", "Cuándo salir", "🧭", "Hora de salida e incidencias de tu camino"),
+    AGENDA("agenda", "Agenda", "📅", "Tu calendario de hoy y mañana, exámenes"),
+    COSAS("cosas", "No te olvides", "📌", "Recordatorios, llamadas perdidas y festivos"),
+    NOTAS("notas", "Notas de casa", "📝", "Mensajes para la familia que se quedan en pantalla"),
+    COMPRA("compra", "Lista de la compra", "🛒", "Se tacha en la tablet y se ve en el móvil"),
+    TEMPORIZADOR("temporizador", "Temporizadores", "⏲️", "Cocina: 3, 5, 10, 15… minutos con un toque"),
+    FINANZAS("finanzas", "Mercados", "📈", "Avance, directo y resumen del día; tus fondos"),
+    ENTORNO("entorno", "Aire y vivienda", "🍃", "Calidad del aire, polen y VPO");
+
+    companion object {
+        val POR_DEFECTO = listOf(ROPA, SALIDA, AGENDA, NOTAS, FINANZAS, COMPRA)
+        fun de(id: String) = entries.firstOrNull { it.id == id }
+    }
+}
+
 data class ConfigPanel(
     /** Momento en que se guardó (ms). 0 = valores de fábrica, aún sin configurar desde el móvil. */
     val version: Long = 0L,
@@ -145,7 +181,16 @@ data class ConfigPanel(
     val vozResumen: Boolean = true,
     val amanecerMin: Int = 10,
     val modoNoche: Boolean = false,
-    val horaDormirMin: Int = 23 * 60 + 30
+    val horaDormirMin: Int = 23 * 60 + 30,
+    // ---- Versión 3 ("Panel de casa") ----
+    /** Tarjetas del panel en orden (las 6 primeras se ven: 3 columnas × 2 filas). */
+    val modulos: List<String> = Modulo.POR_DEFECTO.map { it.id },
+    val notas: List<Nota> = emptyList(),
+    val compra: List<ItemCompra> = emptyList(),
+    /** Marco de fotos tras estos minutos sin tocar la pantalla (de día). 0 = nunca. */
+    val marcoTrasMin: Int = 10,
+    /** Segundos que se ve cada foto. */
+    val marcoSeg: Int = 20
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("version", version)
@@ -179,6 +224,11 @@ data class ConfigPanel(
         .put("amanecerMin", amanecerMin)
         .put("modoNoche", modoNoche)
         .put("horaDormirMin", horaDormirMin)
+        .put("modulos", JSONArray().apply { modulos.forEach { put(it) } })
+        .put("notas", JSONArray().apply { notas.forEach { put(it.toJson()) } })
+        .put("compra", JSONArray().apply { compra.forEach { put(it.toJson()) } })
+        .put("marcoTrasMin", marcoTrasMin)
+        .put("marcoSeg", marcoSeg)
 
     fun alarmaDe(dia: Int): AlarmaDia = alarmas.firstOrNull { it.dia == dia } ?: AlarmaDia(dia, 7 * 60, false)
 
@@ -232,7 +282,13 @@ data class ConfigPanel(
                 vozResumen = o.optBoolean("vozResumen", d.vozResumen),
                 amanecerMin = o.optInt("amanecerMin", d.amanecerMin),
                 modoNoche = o.optBoolean("modoNoche", d.modoNoche),
-                horaDormirMin = o.optInt("horaDormirMin", d.horaDormirMin)
+                horaDormirMin = o.optInt("horaDormirMin", d.horaDormirMin),
+                modulos = o.optJSONArray("modulos")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { Modulo.de(it) != null } }
+                    ?.takeIf { it.isNotEmpty() } ?: d.modulos,
+                notas = o.optJSONArray("notas").objetos().map { Nota.fromJson(it) },
+                compra = o.optJSONArray("compra").objetos().map { ItemCompra.fromJson(it) },
+                marcoTrasMin = o.optInt("marcoTrasMin", d.marcoTrasMin),
+                marcoSeg = o.optInt("marcoSeg", d.marcoSeg)
             )
         }
 

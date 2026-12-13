@@ -28,6 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,6 +122,11 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
     }
     var menu by remember { mutableStateOf(false) }
     var guia by remember { mutableStateOf(acciones.mostrarGuiaAlEmpezar) }
+    // v3: estado de casa (notas, compra, temporizadores, sonido, fotos)
+    val casa by com.tabletcontrol.Casa.estado.collectAsState()
+    var marcoForzado by remember { mutableStateOf(false) }
+    var selectorSonido by remember { mutableStateOf(false) }
+    LaunchedEffect(casa.ultimoToque) { if (System.currentTimeMillis() - casa.ultimoToque < 2_000L) marcoForzado = false }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(fondoPantalla)) {
         // El diseño está pensado para 1024×740 dp (la tablet en horizontal) y se ajusta a la pantalla real,
@@ -132,17 +138,25 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
                 Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { acciones.tocar() }) }
             ) {
                 Box(Modifier.fillMaxSize().offset(desp.first.dp, desp.second.dp)) {
-                    if (enRatoNoche(e, ahora) && !e.alarma.sonando) PantallaNoche(e, ahora, ahoraMs, onMenu = { menu = true })
-                    else PantallaDia(e, ahora, ahoraMs, onMenu = { menu = true }, onGuia = { guia = true }, onUsarTablet = acciones.usarTablet)
+                    if (enRatoNoche(e, ahora) && !e.alarma.sonando) PantallaNoche(e, ahora, ahoraMs, onMenu = { menu = true }, casa = casa, onSonido = { selectorSonido = true })
+                    else PantallaDia(e, ahora, ahoraMs, onMenu = { menu = true }, onGuia = { guia = true }, onUsarTablet = acciones.usarTablet, casa = casa)
                 }
+
+                // v3: marco de fotos cuando nadie toca la pantalla (de día)
+                val noche = enRatoNoche(e, ahora)
+                if (BuildConfig.V3 && !noche && e.aviso == null && e.llamada == null && !e.alarma.sonando && !menu && !guia &&
+                    tocaMarco(e, casa, ahoraMs, marcoForzado)) MarcoFotos(e, ahora)
 
                 // Capas por encima, de menos a más importante
                 e.aviso?.let { AvisoFlotante(it.icono, it.titulo, it.texto, acciones.cerrarAviso) }
                 if (BuildConfig.V2 && e.amanecer >= 0f && !e.alarma.sonando) CapaAmanecer(e, ahora, e.amanecer)
                 e.llamada?.let { CapaLlamada(it.nombre, it.numero) }
+                casa.timbre?.let { CapaTimbre(it.nombre) }
                 if (e.alarma.sonando) CapaAlarma(e, ahora, acciones)
+                if (selectorSonido) SelectorSonido(casa, onCerrar = { selectorSonido = false })
                 if (guia) Guia(onCerrar = { guia = false; acciones.guiaVista() })
-                if (menu) MenuPanel(e, acciones, onGuia = { guia = true }, onCerrar = { menu = false })
+                if (menu) MenuPanel(e, acciones, onGuia = { guia = true }, onCerrar = { menu = false },
+                    onFotos = { marcoForzado = true }, onSonido = { selectorSonido = true })
             }
         }
     }
@@ -151,11 +165,12 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
 // ---------------------------------------------------------------- Pantalla de día
 
 @Composable
-private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit, onUsarTablet: () -> Unit) {
+private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit, onUsarTablet: () -> Unit, casa: com.tabletcontrol.EstadoCasa) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Cabecera(e, ahora, ahoraMs, onMenu)
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (BuildConfig.V3) RejillaModulos(e, casa, ahora, Modifier.weight(1f).fillMaxWidth())
+        else Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 TarjetaRopa(e, ahora, Modifier.weight(1.35f))
                 TarjetaSalida(e, ahora, Modifier.weight(0.85f))
@@ -274,7 +289,7 @@ private fun BarraInferior(e: PanelEstado, ahoraMs: Long, onGuia: () -> Unit, onU
 // ---------------------------------------------------------------- Pantalla de noche (antes de dormir)
 
 @Composable
-private fun PantallaNoche(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit) {
+private fun PantallaNoche(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, casa: com.tabletcontrol.EstadoCasa, onSonido: () -> Unit) {
     Row(Modifier.fillMaxSize().background(Color(0xFF05070A)).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         // Izquierda: hora y alarma de mañana
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
@@ -292,6 +307,7 @@ private fun PantallaNoche(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, o
             }
             Spacer(Modifier.height(16.dp))
             Text("La pantalla se apagará a las ${horaTexto(e.config.horaDormirMin)} y se encenderá sola por la mañana.", fontSize = 14.sp, color = C.tenue)
+            if (BuildConfig.V3) { Spacer(Modifier.height(16.dp)); BotonSonido(casa, onSonido) }
         }
         // Derecha: lo de mañana y el resumen del día
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -476,7 +492,7 @@ private fun Guia(onCerrar: () -> Unit) {
 // ---------------------------------------------------------------- Menú (mantener pulsada la hora)
 
 @Composable
-private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onGuia: () -> Unit, onCerrar: () -> Unit) {
+private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onGuia: () -> Unit, onCerrar: () -> Unit, onFotos: () -> Unit = {}, onSonido: () -> Unit = {}) {
     fun boton(texto: String, f: () -> Unit): @Composable () -> Unit = {
         TextButton(onClick = { f(); onCerrar() }) { Text(texto, fontSize = 17.sp) }
     }
@@ -486,9 +502,13 @@ private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onGuia: () -> Unit, onCe
         title = { Text("Menú del panel") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Versión ${if (BuildConfig.V2) "2" else "1"} · dirección ${e.ip}:${BuildConfig.PUERTO}", fontSize = 13.sp, color = C.suave)
+                Text("Versión ${if (BuildConfig.V3) "3" else if (BuildConfig.V2) "2" else "1"} · dirección ${e.ip}:${BuildConfig.PUERTO}", fontSize = 13.sp, color = C.suave)
                 Spacer(Modifier.height(6.dp))
                 boton("❓ Ver la guía", onGuia)()
+                if (BuildConfig.V3) {
+                    boton("🖼️ Ver las fotos ahora (${com.tabletcontrol.Casa.actual.fotos})", onFotos)()
+                    boton("🌧 Sonido para dormir", onSonido)()
+                }
                 boton("🌐 Usar la tablet normal (internet, apps)", a.usarTablet)()
                 boton("🔆 Dejar encendida 30 minutos", { a.mantenerEncendida(30) })()
                 boton("🌙 Apagar la pantalla ya", a.apagarYa)()

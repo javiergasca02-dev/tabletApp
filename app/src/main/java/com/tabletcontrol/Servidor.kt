@@ -90,7 +90,8 @@ class Servidor(private val context: Context, private val puerto: Int, private va
                 largo = l.substring(i + 1).trim().toIntOrNull() ?: 0
             }
         }
-        val cuerpo = ByteArray(largo.coerceIn(0, 512 * 1024))
+        // Las fotos del marco (v3) llegan en base64: hasta 6 MB
+        val cuerpo = ByteArray(largo.coerceIn(0, 6 * 1024 * 1024))
         var leido = 0
         while (leido < cuerpo.size) {
             val n = inp.read(cuerpo, leido, cuerpo.size - leido)
@@ -141,12 +142,26 @@ class Servidor(private val context: Context, private val puerto: Int, private va
         return when ("$metodo $ruta") {
             "GET /ping" -> Triple(200, json, JSONObject()
                 .put("nombre", context.getString(R.string.app_name))
-                .put("sabor", if (BuildConfig.V2) "v2" else "v1")
+                .put("sabor", if (BuildConfig.V3) "v3" else if (BuildConfig.V2) "v2" else "v1")
                 .put("version", BuildConfig.VERSION_NAME)
                 .put("ip", e.ip)
                 .put("config", e.config.version).toString())
 
             "GET /estado" -> Triple(200, json, Informe.json().toString())
+
+            // ---- v3 · Panel de casa ----
+            "POST /foto" -> if (BuildConfig.V3 && Casa.guardarFoto(b.optString("jpg"))) Triple(200, json, ok(JSONObject().put("fotos", Casa.actual.fotos)))
+                else Triple(400, json, "{\"ok\":false}")
+            "POST /fotos/borrar" -> { Casa.borrarFotos(); Triple(200, json, ok()) }
+            "POST /temporizador" -> {
+                if (BuildConfig.V3) { Casa.temporizador(b.optInt("minutos", 5).coerceIn(1, 600), b.optString("nombre")); Pantalla.despertar(context, 2) }
+                Triple(200, json, ok())
+            }
+            "POST /sonido" -> {
+                if (b.optString("sonido") == "parar" || b.optInt("minutos", 45) <= 0) Casa.pararSonido()
+                else if (BuildConfig.V3) Casa.sonido(TipoSonido.de(b.optString("sonido")), b.optInt("minutos", 45))
+                Triple(200, json, ok())
+            }
 
             "GET /config" -> Triple(200, json, e.config.toJson().toString())
 

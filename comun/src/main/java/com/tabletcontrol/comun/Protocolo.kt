@@ -20,12 +20,14 @@ import java.net.URL
  *  POST /claude            <- EstadoClaude
  *  POST /noche             <- ResumenNoche (v2)
  *  POST /movil             <- EstadoMovil (batería del móvil, v2)
+ *  v3: POST /foto {jpg: base64} · POST /sonido {tipo, minutos} · POST /temporizador {minutos, nombre}
  *  GET  /                  -> página web con el estado (para mirarlo desde el ordenador)
  */
 object Protocolo {
     const val SERVICIO = "_tabletpanel._tcp."
     const val PUERTO_V1 = 8765
     const val PUERTO_V2 = 8766
+    const val PUERTO_V3 = 8767
 }
 
 /** Estado de la alarma de la tablet, para que el móvil decida si hace sonar el respaldo. */
