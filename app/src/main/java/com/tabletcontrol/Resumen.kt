@@ -35,8 +35,8 @@ object Resumen {
                 p.notas.firstOrNull()?.let { out += it.replace(Regex("[^\\p{L}\\p{N}\\s,.:%°-]"), "").trim() + "." }
             }
         }
-        e.datos.rutas.valor?.values?.firstOrNull { it.salida != null && it.salida.toLocalDate() == ahora.toLocalDate() && it.salida.isAfter(ahora) }?.let { r ->
-            out += "Para llegar a tiempo, sal a las ${horaHablada(r.salida!!.hour, r.salida.minute)}."
+        e.datos.rutas.valor?.values?.firstOrNull { val s = it.salida; s != null && s.toLocalDate() == ahora.toLocalDate() && s.isAfter(ahora) }?.salida?.let { s ->
+            out += "Para llegar a tiempo, sal a las ${horaHablada(s.hour, s.minute)}."
         }
         val inc = e.datos.trafico.valor.orEmpty().filter { it.prioridad <= 2 }
         val tp = e.datos.consorcio.valor.orEmpty()

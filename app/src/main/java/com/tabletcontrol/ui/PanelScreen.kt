@@ -210,11 +210,13 @@ private fun Cabecera(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu
                     Linea("Sensación ${grados(h.sensacion)}", T.pequeno, C.suave)
                     if (dia != null) Linea("Mín ${grados(dia.min)} · Máx ${grados(dia.max)}" + if (dia.lluvia >= 30) " · 🌧 ${dia.lluvia}%" else "", T.pequeno, C.suave)
                 }
-                if (dia?.amanecer != null && dia.atardecer != null) {
+                val amanecer = dia?.amanecer
+                val atardecer = dia?.atardecer
+                if (amanecer != null && atardecer != null) {
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Linea("🌅 " + dia.amanecer.format(HM), T.pequeno, C.tenue)
-                        Linea("🌇 " + dia.atardecer.format(HM), T.pequeno, C.tenue)
+                        Linea("🌅 " + amanecer.format(HM), T.pequeno, C.tenue)
+                        Linea("🌇 " + atardecer.format(HM), T.pequeno, C.tenue)
                     }
                 }
             }

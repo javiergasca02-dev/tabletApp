@@ -98,17 +98,18 @@ fun TarjetaRopa(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modif
 fun TarjetaSalida(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modifier) {
     val cfg = e.config
     val rutas = e.datos.rutas.valor.orEmpty()
-    val proxima = rutas.values.filter { it.llegada != null && it.llegada.isAfter(ahora) }.minByOrNull { it.llegada!! }
+    val proxima = rutas.values.filter { it.llegada?.isAfter(ahora) == true }.minByOrNull { it.llegada!! }
     val destino = proxima?.let { p -> cfg.destinos.firstOrNull { it.id == p.destinoId } }
     Tarjeta("Cuándo salir", "🧭", C.salida, modifier, derecha = pie(e.datos.rutas)) {
         if (proxima == null || destino == null) {
             Linea(if (cfg.destinos.isEmpty()) "Añade tus destinos desde el móvil" else "Calculando el trayecto…", T.normal, C.suave)
         } else {
             val salida = proxima.salida
-            val diaTexto = when (proxima.llegada!!.toLocalDate()) {
+            val llegada = proxima.llegada!!
+            val diaTexto = when (llegada.toLocalDate()) {
                 ahora.toLocalDate() -> ""
                 ahora.toLocalDate().plusDays(1) -> "Mañana "
-                else -> proxima.llegada.format(DateTimeFormatter.ofPattern("EEEE ", ES))
+                else -> llegada.format(DateTimeFormatter.ofPattern("EEEE ", ES))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(destino.modo.emoji, fontSize = 26.sp)
@@ -120,7 +121,7 @@ fun TarjetaSalida(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Mod
                         Linea("${diaTexto}sal a las ${salida.format(HM)}".replaceFirstChar { it.uppercase() }, 20.sp, if (urgente) C.naranja else C.texto, FontWeight.SemiBold)
                         if (falta in 0..120 && diaTexto.isEmpty()) Linea("dentro de $falta min", T.pequeno, if (urgente) C.naranja else C.suave)
                     }
-                    Linea("${destino.nombre} a las ${proxima.llegada.format(HM)} · ${proxima.minutos} min" +
+                    Linea("${destino.nombre} a las ${llegada.format(HM)} · ${proxima.minutos} min" +
                         (if (proxima.via.isNotBlank()) " por ${proxima.via}" else ""), T.pequeno, C.suave)
                 }
             }
