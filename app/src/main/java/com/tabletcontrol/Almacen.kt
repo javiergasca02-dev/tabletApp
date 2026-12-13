@@ -41,6 +41,10 @@ class Almacen(context: Context) {
         p.edit().putString("vpo_vistas", JSONObject(m as Map<*, *>).toString()).apply()
     }
 
+    var guiaVista: Boolean
+        get() = p.getBoolean("guia_vista", false)
+        set(v) { p.edit().putBoolean("guia_vista", v).apply() }
+
     var primerArranqueHecho: Boolean
         get() = p.getBoolean("primer_arranque", false)
         set(v) { p.edit().putBoolean("primer_arranque", v).apply() }

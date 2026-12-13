@@ -37,6 +37,7 @@
             android:launchMode="singleTask"
             android:theme="@style/Theme.TabletControl"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

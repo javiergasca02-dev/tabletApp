@@ -1,6 +1,8 @@
 package com.tabletcontrol.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -25,6 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -36,17 +40,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tabletcontrol.Bateria
 import com.tabletcontrol.BuildConfig
 import com.tabletcontrol.PanelEstado
 import com.tabletcontrol.comun.Alarmas
+import com.tabletcontrol.comun.horaTexto
 import com.tabletcontrol.datos.emojiTiempo
+import com.tabletcontrol.datos.esDeNoche
 import com.tabletcontrol.datos.grados
 import com.tabletcontrol.datos.planRopa
+import com.tabletcontrol.datos.textoTiempo
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -54,6 +63,7 @@ import java.util.Locale
 import kotlin.random.Random
 
 private val ES = Locale.forLanguageTag("es-ES")
+private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 /** Acciones que la pantalla pide a la actividad. */
 class AccionesPanel(
@@ -69,8 +79,21 @@ class AccionesPanel(
     val abrirAjustes: () -> Unit,
     val elegirInicio: () -> Unit,
     val cerrarAviso: () -> Unit,
-    val probarVoz: () -> Unit
+    val probarVoz: () -> Unit,
+    /** Al tocar la pantalla: que no se apague en unos minutos. */
+    val tocar: () -> Unit,
+    val guiaVista: () -> Unit,
+    val mostrarGuiaAlEmpezar: Boolean
 )
+
+/** ¿Estamos en el rato de "antes de dormir"? */
+fun enRatoNoche(e: PanelEstado, ahora: LocalDateTime): Boolean {
+    val c = e.config
+    if (!c.pantallaNoche) return false
+    val m = ahora.hour * 60 + ahora.minute
+    return if (c.nocheDesdeMin <= c.horaDormirMin) m in c.nocheDesdeMin until c.horaDormirMin
+    else m >= c.nocheDesdeMin || m < c.horaDormirMin
+}
 
 @Composable
 fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
@@ -89,64 +112,118 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
     LaunchedEffect(Unit) {
         while (true) {
             delay(180_000L)
-            desp = Random.nextInt(-6, 7) to Random.nextInt(-6, 7)
+            desp = Random.nextInt(-4, 5) to Random.nextInt(-4, 5)
         }
     }
     var menu by remember { mutableStateOf(false) }
+    var guia by remember { mutableStateOf(acciones.mostrarGuiaAlEmpezar) }
 
-    Box(Modifier.fillMaxSize().background(C.fondo)) {
-        Column(
-            Modifier.fillMaxSize().offset(desp.first.dp, desp.second.dp).padding(horizontal = 20.dp, vertical = 14.dp)
-        ) {
-            Cabecera(e, ahora, ahoraMs, onPulsacionLarga = { menu = true })
-            Spacer(Modifier.height(12.dp))
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                if (maxWidth > maxHeight) Horizontal(e, ahora) else Vertical(e, ahora)
-            }
-            if (e.claude.estado != "inactivo") {
-                Spacer(Modifier.height(10.dp))
-                BarraClaude(e, ahoraMs)
+    BoxWithConstraints(Modifier.fillMaxSize().background(fondoPantalla)) {
+        // El diseño está pensado para 1024×740 dp (la tablet en horizontal) y se ajusta a la pantalla real,
+        // con letra de tamaño fijo para que todo quepa siempre sin desplazarse.
+        val escala = minOf(maxWidth.value / 1024f, maxHeight.value / 740f).coerceIn(0.55f, 1.8f)
+        val d = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(d.density * escala, 1f)) {
+            Box(
+                Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { acciones.tocar() }) }
+            ) {
+                Box(Modifier.fillMaxSize().offset(desp.first.dp, desp.second.dp)) {
+                    if (enRatoNoche(e, ahora) && !e.alarma.sonando) PantallaNoche(e, ahora, ahoraMs, onMenu = { menu = true })
+                    else PantallaDia(e, ahora, ahoraMs, onMenu = { menu = true }, onGuia = { guia = true })
+                }
+
+                // Capas por encima, de menos a más importante
+                e.aviso?.let { AvisoFlotante(it.icono, it.titulo, it.texto, acciones.cerrarAviso) }
+                if (BuildConfig.V2 && e.amanecer >= 0f && !e.alarma.sonando) CapaAmanecer(e, ahora, e.amanecer)
+                e.llamada?.let { CapaLlamada(it.nombre, it.numero) }
+                if (e.alarma.sonando) CapaAlarma(e, ahora, acciones)
+                if (guia) Guia(onCerrar = { guia = false; acciones.guiaVista() })
+                if (menu) MenuPanel(e, acciones, onGuia = { guia = true }, onCerrar = { menu = false })
             }
         }
+    }
+}
 
-        // Capas por encima del panel, de menos a más importante
-        e.aviso?.let { AvisoFlotante(it.icono, it.titulo, it.texto, acciones.cerrarAviso) }
-        if (BuildConfig.V2 && e.amanecer >= 0f && !e.alarma.sonando) CapaAmanecer(e, ahora, e.amanecer)
-        e.llamada?.let { CapaLlamada(it.nombre, it.numero) }
-        if (e.alarma.sonando) CapaAlarma(e, ahora, acciones)
+// ---------------------------------------------------------------- Pantalla de día
 
-        if (menu) MenuPanel(e, acciones, onCerrar = { menu = false })
+@Composable
+private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Cabecera(e, ahora, ahoraMs, onMenu)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                TarjetaRopa(e, ahora, Modifier.weight(1.35f))
+                TarjetaSalida(e, ahora, Modifier.weight(0.85f))
+            }
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                TarjetaAgenda(e, ahora, Modifier.weight(1.1f))
+                TarjetaCosas(e, ahora, Modifier.weight(0.9f))
+            }
+            Column(Modifier.weight(1.05f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                TarjetaFinanzas(e, ahora, Modifier.weight(1.3f))
+                TarjetaEntorno(e, Modifier.weight(0.7f))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        BarraInferior(e, ahoraMs, onGuia)
     }
 }
 
 @Composable
-private fun Cabecera(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onPulsacionLarga: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures(onLongPress = { onPulsacionLarga() }) },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(ahora.format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 92.sp, fontWeight = FontWeight.Light, color = C.texto)
-        Spacer(Modifier.width(20.dp))
-        Column(Modifier.weight(1f)) {
-            val cfg = e.config
-            val saludo = when (ahora.hour) { in 5..12 -> "Buenos días"; in 13..20 -> "Buenas tardes"; else -> "Buenas noches" }
-            Text(if (cfg.nombre.isNotBlank()) "$saludo, ${cfg.nombre}" else saludo, fontSize = 20.sp, color = C.suave)
-            Text(fechaLarga(ahora.toLocalDate()), fontSize = 28.sp, color = C.texto)
-            val t = e.datos.tiempo.valor?.casa?.dia(ahora.toLocalDate())
-            if (t?.amanecer != null && t.atardecer != null) {
-                Text("🌅 ${t.amanecer.format(DateTimeFormatter.ofPattern("HH:mm"))}   🌇 ${t.atardecer.format(DateTimeFormatter.ofPattern("HH:mm"))}", fontSize = 15.sp, color = C.tenue)
+private fun Cabecera(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(96.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Hora y fecha (mantener pulsado = menú)
+        Row(
+            Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onMenu() }) },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(ahora.format(HM), fontSize = 74.sp, fontWeight = FontWeight.Light, color = C.texto)
+            Spacer(Modifier.width(14.dp))
+            Column {
+                val cfg = e.config
+                val saludo = when (ahora.hour) { in 5..12 -> "Buenos días"; in 13..20 -> "Buenas tardes"; else -> "Buenas noches" }
+                Text(if (cfg.nombre.isNotBlank()) "$saludo, ${cfg.nombre}" else saludo, fontSize = 16.sp, color = C.suave)
+                Text(fechaLarga(ahora.toLocalDate()), fontSize = 22.sp, color = C.texto, fontWeight = FontWeight.Medium)
             }
         }
+        Spacer(Modifier.weight(1f))
+        // El tiempo ahora
+        val t = e.datos.tiempo.valor
+        val h = t?.casa?.ahora(ahora)
+        val dia = t?.casa?.dia(ahora.toLocalDate())
+        if (t != null && h != null) {
+            Row(
+                Modifier.background(C.tarjeta, RoundedCornerShape(18.dp)).border(1.dp, C.borde, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(emojiTiempo(h.codigo, esDeNoche(t.casa, ahora)), fontSize = 36.sp)
+                Spacer(Modifier.width(8.dp))
+                Text(grados(h.temp), fontSize = 40.sp, fontWeight = FontWeight.Light, color = C.texto)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Linea(textoTiempo(h.codigo), 14.sp, C.texto)
+                    Linea("Sensación ${grados(h.sensacion)}", T.pequeno, C.suave)
+                    if (dia != null) Linea("Mín ${grados(dia.min)} · Máx ${grados(dia.max)}" + if (dia.lluvia >= 30) " · 🌧 ${dia.lluvia}%" else "", T.pequeno, C.suave)
+                }
+                if (dia?.amanecer != null && dia.atardecer != null) {
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Linea("🌅 " + dia.amanecer.format(HM), T.pequeno, C.tenue)
+                        Linea("🌇 " + dia.atardecer.format(HM), T.pequeno, C.tenue)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        // Alarma y batería
         Column(horizontalAlignment = Alignment.End) {
             val prox = e.alarma.proxima
             if (prox > 0) {
-                Text("⏰ " + java.text.SimpleDateFormat("EEE HH:mm", ES).format(java.util.Date(prox)), fontSize = 22.sp, color = C.texto)
-                Text("dentro de " + Alarmas.faltaTexto(ahoraMs, prox), fontSize = 14.sp, color = C.suave)
+                Text("⏰ " + java.text.SimpleDateFormat("EEE HH:mm", ES).format(java.util.Date(prox)), fontSize = 20.sp, color = C.texto)
+                Text("dentro de " + Alarmas.faltaTexto(ahoraMs, prox), fontSize = T.pequeno, color = C.suave)
             } else {
-                Text("⏰ sin alarma", fontSize = 18.sp, color = C.tenue)
-            }
-            if (e.despiertoHasta > ahoraMs) {
-                Text("pantalla hasta las " + java.text.SimpleDateFormat("HH:mm", ES).format(java.util.Date(e.despiertoHasta)), fontSize = 12.sp, color = C.tenue)
+                Text("⏰ Sin alarma", fontSize = 16.sp, color = C.tenue)
             }
             TextoBateria()
         }
@@ -159,51 +236,83 @@ private fun TextoBateria() {
     if (b.first < 0) return
     val baja = b.first < 20 && !b.second
     Text(
-        "🔋 ${b.first} %" + if (b.second) " · cargando" else if (baja) " · ¡conéctala!" else "",
-        fontSize = 13.sp, color = if (baja) C.naranja else C.tenue
+        "🔋 ${b.first} %" + if (b.second) " · cargando" else if (baja) " · ¡enchúfala!" else "",
+        fontSize = T.pequeno, color = if (baja) C.naranja else C.tenue
     )
 }
 
-/** Tablet en horizontal (1024×768): tres columnas. */
 @Composable
-private fun Horizontal(e: PanelEstado, ahora: LocalDateTime) {
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1.25f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (e.config.version == 0L) TarjetaBienvenida(e)
-            TarjetaHoy(e, ahora)
-            TarjetaSalida(e, ahora)
+private fun BarraInferior(e: PanelEstado, ahoraMs: Long, onGuia: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
+        when {
+            e.config.version == 0L -> Linea(
+                "👋 Configura el panel con la app «Panel móvil» (misma wifi). Dirección de la tablet: ${e.ip.ifBlank { "sin wifi" }}:${BuildConfig.PUERTO}",
+                T.pequeno, C.azul, modifier = Modifier.weight(1f)
+            )
+            e.claude.estado != "inactivo" -> BarraClaude(e, ahoraMs, Modifier.weight(1f))
+            else -> Linea("Toca la pantalla para que no se apague · Mantén pulsada la hora para el menú", T.mini, C.tenue, modifier = Modifier.weight(1f))
         }
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TarjetaAgenda(e, ahora)
-            TarjetaCosas(e, ahora)
-        }
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TarjetaMercados(e)
-            TarjetaAire(e)
-            TarjetaVpo(e)
-            if (BuildConfig.V2) TarjetaLuz(e, ahora)
-        }
+        Box(
+            Modifier.size(26.dp).background(C.tarjeta2, CircleShape).clickable { onGuia() },
+            contentAlignment = Alignment.Center
+        ) { Text("?", fontSize = 15.sp, color = C.texto, fontWeight = FontWeight.Bold) }
     }
 }
 
-/** Tablet en vertical (768×1024): dos columnas. */
+// ---------------------------------------------------------------- Pantalla de noche (antes de dormir)
+
 @Composable
-private fun Vertical(e: PanelEstado, ahora: LocalDateTime) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (e.config.version == 0L) TarjetaBienvenida(e)
-        TarjetaHoy(e, ahora)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TarjetaSalida(e, ahora)
-                TarjetaAgenda(e, ahora)
-                TarjetaCosas(e, ahora)
+private fun PantallaNoche(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit) {
+    Row(Modifier.fillMaxSize().background(Color(0xFF05070A)).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        // Izquierda: hora y alarma de mañana
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            Text("Buenas noches" + if (e.config.nombre.isNotBlank()) ", ${e.config.nombre}" else "", fontSize = 22.sp, color = C.tenue)
+            Text(
+                ahora.format(HM), fontSize = 130.sp, fontWeight = FontWeight.ExtraLight, color = Color(0xFFB0B8C0),
+                modifier = Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onMenu() }) }
+            )
+            val prox = e.alarma.proxima
+            if (prox > 0) {
+                Text("⏰ Te despierto a las " + java.text.SimpleDateFormat("HH:mm", ES).format(java.util.Date(prox)), fontSize = 26.sp, color = C.suave)
+                Text("Dentro de " + Alarmas.faltaTexto(ahoraMs, prox) + " · duerme bien", fontSize = 17.sp, color = C.tenue)
+            } else {
+                Text("⏰ Mañana no suena la alarma", fontSize = 24.sp, color = C.suave)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TarjetaMercados(e)
-                TarjetaAire(e)
-                TarjetaVpo(e)
-                if (BuildConfig.V2) TarjetaLuz(e, ahora)
+            Spacer(Modifier.height(16.dp))
+            Text("La pantalla se apagará a las ${horaTexto(e.config.horaDormirMin)} y se encenderá sola por la mañana.", fontSize = 14.sp, color = C.tenue)
+        }
+        // Derecha: lo de mañana y el resumen del día
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tarjeta("Mañana", "🌙", C.agenda, Modifier.weight(1f)) {
+                val t = e.datos.tiempo.valor
+                val manana = ahora.toLocalDate().plusDays(1)
+                val dia = t?.casa?.dia(manana)
+                if (dia != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(emojiTiempo(dia.codigo), fontSize = 30.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Linea("${grados(dia.min)} / ${grados(dia.max)}" + if (dia.lluvia >= 30) " · lluvia ${dia.lluvia} %" else "", 20.sp, C.texto)
+                    }
+                }
+                // Ropa para mañana: a partir de las 21 h el plan ya es de mañana
+                val plan = t?.let { planRopa(e.config, it, manana.atTime(6, 0)) }
+                if (plan != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        (plan.prendas.take(3) + plan.extras).forEach { IconoPrenda(it.icono, Color(it.color), 30.dp) }
+                        Spacer(Modifier.width(8.dp))
+                        Linea(plan.resumen, T.normal, C.texto, maxLineas = 2)
+                    }
+                }
+                e.datos.agenda.valor?.manana?.firstOrNull()?.let { ev ->
+                    Linea("📅 " + (if (ev.todoElDia) "" else ev.inicio.format(HM) + " ") + ev.titulo, T.normal, C.suave)
+                }
+                e.datos.rutas.valor?.values?.firstOrNull { it.salida?.toLocalDate() == manana }?.let { r ->
+                    Linea("🧭 Sal a las ${r.salida!!.format(HM)}", T.normal, C.suave)
+                }
+                val mananaStr = manana.toString()
+                e.config.recordatorios.filter { it.dia == mananaStr }.take(2).forEach { Linea("📌 ${it.texto}", T.normal, C.amarillo) }
             }
+            TarjetaFinanzas(e, ahora, Modifier.weight(1f))
         }
     }
 }
@@ -219,17 +328,18 @@ private fun CapaAlarma(e: PanelEstado, ahora: LocalDateTime, acciones: AccionesP
     ) {
         val saludo = if (e.config.nombre.isNotBlank()) "¡Buenos días, ${e.config.nombre}!" else "¡Buenos días!"
         Text(saludo, fontSize = 30.sp, color = C.suave)
-        Text(ahora.format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 150.sp, fontWeight = FontWeight.Light, color = C.texto)
+        Text(ahora.format(HM), fontSize = 140.sp, fontWeight = FontWeight.Light, color = C.texto)
         val t = e.datos.tiempo.valor
         if (t != null) {
             val h = t.casa.ahora(ahora)
             val plan = planRopa(e.config, t, ahora)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (h != null) Text("${emojiTiempo(h.codigo)} ${grados(h.temp)}", fontSize = 36.sp, color = C.texto)
+                if (h != null) Text("${emojiTiempo(h.codigo)} ${grados(h.temp)}", fontSize = 34.sp, color = C.texto)
                 if (plan != null) {
                     Spacer(Modifier.width(24.dp))
-                    plan.prendas.forEach { IconoPrenda(it.icono, Color(it.color), 48.dp); Spacer(Modifier.width(6.dp)) }
-                    Text(plan.resumen, fontSize = 24.sp, color = C.texto)
+                    (plan.prendas.take(3) + plan.extras).forEach { IconoPrenda(it.icono, Color(it.color), 44.dp); Spacer(Modifier.width(4.dp)) }
+                    Spacer(Modifier.width(8.dp))
+                    Text(plan.resumen, fontSize = 22.sp, color = C.texto)
                 }
             }
         }
@@ -238,19 +348,19 @@ private fun CapaAlarma(e: PanelEstado, ahora: LocalDateTime, acciones: AccionesP
             Button(
                 onClick = acciones.posponerAlarma,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37474F)),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.size(width = 260.dp, height = 110.dp)
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.size(width = 260.dp, height = 120.dp)
             ) { Text("Posponer\n${e.config.posponerMin} min", fontSize = 26.sp, textAlign = TextAlign.Center, color = Color.White) }
             Button(
                 onClick = acciones.apagarAlarma,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.size(width = 320.dp, height = 110.dp)
-            ) { Text("Apagar", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.size(width = 340.dp, height = 120.dp)
+            ) { Text("Apagar", fontSize = 38.sp, fontWeight = FontWeight.Bold, color = Color.White) }
         }
         if (e.config.respaldoActivo) {
             Spacer(Modifier.height(18.dp))
-            Text("Si no la apagas, el móvil sonará en ${e.config.respaldoMin} min", fontSize = 15.sp, color = C.tenue)
+            Text("Si no la apagas, en ${e.config.respaldoMin} minutos sonará también el móvil", fontSize = 16.sp, color = C.tenue)
         }
     }
 }
@@ -258,7 +368,7 @@ private fun CapaAlarma(e: PanelEstado, ahora: LocalDateTime, acciones: AccionesP
 @Composable
 private fun CapaLlamada(nombre: String, numero: String) {
     Column(
-        Modifier.fillMaxSize().background(Color(0xF0000000)).padding(40.dp),
+        Modifier.fillMaxSize().background(Color(0xF2000000)).padding(40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -268,15 +378,15 @@ private fun CapaLlamada(nombre: String, numero: String) {
         Text(nombre.ifBlank { numero.ifBlank { "Número oculto" } }, fontSize = 64.sp, fontWeight = FontWeight.Medium, color = C.texto, textAlign = TextAlign.Center)
         if (nombre.isNotBlank() && numero.isNotBlank()) Text(numero, fontSize = 24.sp, color = C.suave)
         Spacer(Modifier.height(16.dp))
-        Text("Suena en el móvil", fontSize = 18.sp, color = C.tenue)
+        Text("Coge el móvil para contestar", fontSize = 18.sp, color = C.tenue)
     }
 }
 
 @Composable
 private fun AvisoFlotante(icono: String, titulo: String, texto: String, cerrar: () -> Unit) {
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.BottomCenter) {
         Row(
-            Modifier.fillMaxWidth(0.8f).background(Color(0xFF263238), RoundedCornerShape(20.dp)).padding(20.dp)
+            Modifier.fillMaxWidth(0.75f).background(Color(0xFF263238), RoundedCornerShape(22.dp)).border(1.dp, C.borde, RoundedCornerShape(22.dp)).padding(20.dp)
                 .pointerInput(Unit) { detectTapGestures(onTap = { cerrar() }) },
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -285,6 +395,7 @@ private fun AvisoFlotante(icono: String, titulo: String, texto: String, cerrar: 
             Column(Modifier.weight(1f)) {
                 Text(titulo, fontSize = 24.sp, color = C.texto, fontWeight = FontWeight.Medium)
                 if (texto.isNotBlank()) Text(texto, fontSize = 17.sp, color = C.suave)
+                Text("Toca para cerrar", fontSize = 12.sp, color = C.tenue)
             }
         }
     }
@@ -301,8 +412,8 @@ private fun CapaAmanecer(e: PanelEstado, ahora: LocalDateTime, f: Float) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(ahora.format(DateTimeFormatter.ofPattern("HH:mm")), fontSize = 130.sp, fontWeight = FontWeight.Light, color = Color(0xCCFFFFFF))
-        if (e.alarma.proxima > 0) Text("Amaneciendo… alarma a las " + java.text.SimpleDateFormat("HH:mm", ES).format(java.util.Date(e.alarma.proxima)), fontSize = 20.sp, color = Color(0x99FFFFFF))
+        Text(ahora.format(HM), fontSize = 130.sp, fontWeight = FontWeight.Light, color = Color(0xCCFFFFFF))
+        if (e.alarma.proxima > 0) Text("Amaneciendo… la alarma suena a las " + java.text.SimpleDateFormat("HH:mm", ES).format(java.util.Date(e.alarma.proxima)), fontSize = 20.sp, color = Color(0x99FFFFFF))
     }
 }
 
@@ -311,31 +422,70 @@ private fun lerp(a: Color, b: Color, f: Float) = Color(
     blue = a.blue + (b.blue - a.blue) * f, alpha = 1f
 )
 
-// ---------------------------------------------------------------- Menú (pulsación larga en el reloj)
+// ---------------------------------------------------------------- Guía
+
+private val PASOS_GUIA = listOf(
+    "☀️" to "Por la mañana la pantalla se enciende sola a la hora de despertarte, con todo lo del día. Al rato se apaga sola.",
+    "⏰" to "Cuando suene la alarma, pulsa el botón verde «Apagar». El gris «Posponer» la repite en unos minutos. Si no la apagas, sonará también el móvil.",
+    "👆" to "Si tocas la pantalla en cualquier sitio, se queda encendida 5 minutos más.",
+    "👕" to "«Qué ponerte» te dice la ropa según el frío que hará mientras estés fuera, y si llevar paraguas.",
+    "📞" to "Si te llaman, aquí verás quién es. El que suena es el móvil.",
+    "🌙" to "Por la noche verás un resumen para mañana; después la pantalla se apaga hasta la hora de despertar.",
+    "📱" to "Todo se cambia desde la app «Panel móvil» del teléfono: horas, sitios, recordatorios…",
+    "⚙️" to "Para pruebas y ajustes, mantén pulsada la hora grande de arriba."
+)
 
 @Composable
-private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onCerrar: () -> Unit) {
+private fun Guia(onCerrar: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color(0xE6000000)).padding(40.dp), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.fillMaxWidth(0.82f).background(C.tarjeta, RoundedCornerShape(24.dp)).border(1.dp, C.borde, RoundedCornerShape(24.dp)).padding(26.dp)
+        ) {
+            Text("Cómo funciona el panel", fontSize = 28.sp, color = C.texto, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(14.dp))
+            PASOS_GUIA.forEach { (ic, txt) ->
+                Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(ic, fontSize = 24.sp, modifier = Modifier.width(40.dp))
+                    Text(txt, fontSize = 17.sp, color = C.texto, lineHeight = 22.sp)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onCerrar,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.align(Alignment.End).height(60.dp).width(220.dp)
+            ) { Text("Entendido", fontSize = 22.sp, color = Color.White) }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Menú (mantener pulsada la hora)
+
+@Composable
+private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onGuia: () -> Unit, onCerrar: () -> Unit) {
     fun boton(texto: String, f: () -> Unit): @Composable () -> Unit = {
-        TextButton(onClick = { f(); onCerrar() }) { Text(texto, fontSize = 16.sp) }
+        TextButton(onClick = { f(); onCerrar() }) { Text(texto, fontSize = 17.sp) }
     }
     AlertDialog(
         onDismissRequest = onCerrar,
-        confirmButton = { TextButton(onClick = onCerrar) { Text("Cerrar") } },
-        title = { Text("Panel · ${if (BuildConfig.V2) "v2" else "v1"} · ${e.ip}:${BuildConfig.PUERTO}") },
+        confirmButton = { TextButton(onClick = onCerrar) { Text("Cerrar", fontSize = 17.sp) } },
+        title = { Text("Menú del panel") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("La configuración se hace desde la app del móvil. Esto es para pruebas.", fontSize = 13.sp, color = C.suave)
+                Text("Versión ${if (BuildConfig.V2) "2" else "1"} · dirección ${e.ip}:${BuildConfig.PUERTO}", fontSize = 13.sp, color = C.suave)
                 Spacer(Modifier.height(6.dp))
-                boton("⏰ Probar la alarma (suena en 1 min)", a.probarAlarma)()
-                boton("💡 Probar encendido automático (1 min)", a.probarEncendido)()
-                boton("🔆 Mantener encendida 10 min", { a.mantenerEncendida(10) })()
-                boton("🌙 Dejar que se apague ya", a.apagarYa)()
-                boton("🔄 Actualizar datos ahora", a.actualizar)()
+                boton("❓ Ver la guía", onGuia)()
+                boton("🔆 Dejar encendida 30 minutos", { a.mantenerEncendida(30) })()
+                boton("🌙 Apagar la pantalla ya", a.apagarYa)()
+                boton("🔄 Actualizar los datos", a.actualizar)()
                 if (BuildConfig.V2) boton("🗣️ Escuchar el resumen del día", a.probarVoz)()
-                boton("🔐 Permisos (calendario)", a.permisos)()
-                boton("🔋 Que Android no la duerma (batería)", a.bateria)()
+                boton("⏰ Probar la alarma (suena en 1 minuto)", a.probarAlarma)()
+                boton("💡 Probar el encendido automático (1 minuto)", a.probarEncendido)()
+                boton("🔐 Dar permiso al calendario", a.permisos)()
+                boton("🔋 Que Android no la duerma", a.bateria)()
                 boton("🏠 Elegir pantalla de inicio", a.elegirInicio)()
-                boton("⚙️ Abrir ajustes de Android", a.abrirAjustes)()
+                boton("⚙️ Ajustes de Android", a.abrirAjustes)()
             }
         }
     )

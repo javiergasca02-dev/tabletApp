@@ -15,11 +15,49 @@ import java.util.Calendar
 
 enum class Prenda(val icono: Int, val nombre: String, val color: Long) {
     CAMISETA(R.drawable.g_camiseta, "Camiseta", 0xFF81C784),
-    SUDADERA(R.drawable.g_sudadera, "Sudadera", 0xFF64B5F6),
-    ABRIGO(R.drawable.g_abrigo, "Abrigo", 0xFFFFB74D),
+    CAPA_FINA(R.drawable.g_jersey_fino, "Jersey o sudadera fina", 0xFF64B5F6),
+    CAPA_GRUESA(R.drawable.g_jersey_grueso, "Jersey o sudadera gorda", 0xFF42A5F5),
+    ABRIGO_FINO(R.drawable.g_abrigo_fino, "Abrigo fino", 0xFFFFB74D),
     ABRIGO_GRUESO(R.drawable.g_abrigo_grueso, "Abrigo gordo", 0xFFFF8A65),
-    GORRO(R.drawable.g_gorro, "Gorro", 0xFFCE93D8),
+    PANTALON(R.drawable.g_pantalon, "Pantalón largo", 0xFF90A4AE),
+    CORTO(R.drawable.g_corto, "Pantalón corto", 0xFFA1887F),
+    ZAPATILLAS(R.drawable.g_calzado, "Zapatillas", 0xFFB0BEC5),
+    BOTAS(R.drawable.g_botas, "Botas", 0xFF8D6E63),
+    SANDALIAS(R.drawable.g_sandalias, "Sandalias", 0xFFFFCC80),
+    GORRO(R.drawable.g_gorro, "Gorro y guantes", 0xFFCE93D8),
     PARAGUAS(R.drawable.g_paraguas, "Paraguas", 0xFF4FC3F7)
+}
+
+/**
+ * Escalera de capas de RopaTiempo según la sensación térmica mínima (umbrales ajustables desde el móvil):
+ *  0 nada encima · 1 capa fina · 2 capa gruesa · 3 capa fina + abrigo fino ·
+ *  4 capa fina + abrigo grueso · 5 todo grueso
+ */
+fun nivelCapas(sens: Double, c: ConfigPanel): Int = when {
+    sens >= c.umbralSudadera -> 0
+    sens >= c.umbralCapaGruesa -> 1
+    sens >= c.umbralAbrigo -> 2
+    sens >= c.umbralAbrigoGrueso -> 3
+    sens >= c.umbralTodoGrueso -> 4
+    else -> 5
+}
+
+fun prendasDeNivel(n: Int): List<Prenda> = when (n) {
+    0 -> listOf(Prenda.CAMISETA)
+    1 -> listOf(Prenda.CAMISETA, Prenda.CAPA_FINA)
+    2 -> listOf(Prenda.CAMISETA, Prenda.CAPA_GRUESA)
+    3 -> listOf(Prenda.CAMISETA, Prenda.CAPA_FINA, Prenda.ABRIGO_FINO)
+    4 -> listOf(Prenda.CAMISETA, Prenda.CAPA_FINA, Prenda.ABRIGO_GRUESO)
+    else -> listOf(Prenda.CAMISETA, Prenda.CAPA_GRUESA, Prenda.ABRIGO_GRUESO)
+}
+
+fun textoNivel(n: Int): String = when (n) {
+    0 -> "Manga corta, sin nada encima"
+    1 -> "Jersey o sudadera fina"
+    2 -> "Jersey o sudadera gorda"
+    3 -> "Jersey fino + abrigo fino"
+    4 -> "Jersey fino + abrigo gordo"
+    else -> "Jersey gordo + abrigo gordo"
 }
 
 data class TramoRopa(
@@ -38,8 +76,14 @@ data class PlanRopa(
     val paraCuando: String,
     val fecha: LocalDate,
     val tramos: List<TramoRopa>,
+    /** Lo que te pones, de dentro afuera, más pantalón y calzado. */
     val prendas: List<Prenda>,
+    /** Extras: gorro, paraguas. */
+    val extras: List<Prenda>,
+    val nivel: Int,
     val resumen: String,
+    /** "Si vas a estar parado o a la sombra, mejor..." cuando estás justo en el límite. */
+    val consejo: String?,
     val notas: List<String>,
     val minSens: Double,
     val maxSens: Double
@@ -100,29 +144,34 @@ fun planRopa(cfg: ConfigPanel, tiempo: InfoTiempo, ahora: LocalDateTime = LocalD
     val max = tramos.maxOf { it.maxSens }
     val lluvia = tramos.any { it.lluviaMax >= cfg.umbralLluvia }
 
-    val prendas = mutableListOf<Prenda>()
+    val nivel = nivelCapas(min, cfg)
+    val prendas = prendasDeNivel(nivel).toMutableList()
+    // Pantalón y calzado (como RopaTiempo: corto a partir de 24° de máxima sin lluvia)
+    prendas += if (max >= 24 && !lluvia) Prenda.CORTO else Prenda.PANTALON
     prendas += when {
-        min < cfg.umbralAbrigo - 6 -> Prenda.ABRIGO_GRUESO
-        min < cfg.umbralAbrigo -> Prenda.ABRIGO
-        min < cfg.umbralSudadera -> Prenda.SUDADERA
-        else -> Prenda.CAMISETA
+        lluvia && tramos.any { it.lluviaMax >= 70 } -> Prenda.BOTAS
+        max >= 26 && !lluvia -> Prenda.SANDALIAS
+        else -> Prenda.ZAPATILLAS
     }
-    if (min <= 2) prendas += Prenda.GORRO
-    if (lluvia) prendas += Prenda.PARAGUAS
+    val extras = mutableListOf<Prenda>()
+    if (min <= 2) extras += Prenda.GORRO
+    if (lluvia) extras += Prenda.PARAGUAS
 
-    if (max - min >= 10) notas += "De ${grados(min)} a ${grados(max)}: mejor capas que puedas quitarte"
+    // Justo en el límite (a menos de 1,5°): parado o a la sombra se nota el escalón siguiente
+    val siguienteUmbral = listOf(cfg.umbralSudadera, cfg.umbralCapaGruesa, cfg.umbralAbrigo, cfg.umbralAbrigoGrueso, cfg.umbralTodoGrueso)
+        .getOrNull(nivel)
+    val consejo = if (nivel < 5 && siguienteUmbral != null && min - siguienteUmbral < 1.5)
+        "Si vas a estar parado o a la sombra: ${textoNivel(nivel + 1).lowercase()}" else null
+
+    if (max - min >= 8) notas += "De ${grados(min)} a ${grados(max)}: mejor capas que puedas quitarte"
     val viento = tramos.mapNotNull { t ->
         (tiempo.destinos[t.destino?.id] ?: tiempo.casa).horasEntre(fecha.atTime(t.desdeMin / 60, 0), fecha.atTime((t.hastaMin / 60).coerceAtMost(23), 0)).maxOfOrNull { it.viento }
     }.maxOrNull() ?: 0.0
     if (viento >= 30) notas += "💨 Viento de hasta ${Math.round(viento)} km/h"
     tiempo.casa.dia(fecha)?.let { if (it.uv >= 6) notas += "😎 Índice UV ${Math.round(it.uv)}: gafas y crema" }
 
-    val resumen = buildString {
-        append(prendas.first { it != Prenda.GORRO && it != Prenda.PARAGUAS }.nombre)
-        if (Prenda.GORRO in prendas) append(" + gorro")
-        if (lluvia) append(" + paraguas")
-    }
-    return PlanRopa(if (hoy) "Hoy" else "Mañana", fecha, tramos, prendas, resumen, notas, min, max)
+    val resumen = textoNivel(nivel) + (if (lluvia) " · paraguas" else "")
+    return PlanRopa(if (hoy) "Hoy" else "Mañana", fecha, tramos, prendas, extras, nivel, resumen, consejo, notas, min, max)
 }
 
 private fun tramoDe(nombre: String, horas: List<HoraTiempo>, desde: Int, hasta: Int, cfg: ConfigPanel, d: Destino?): TramoRopa {

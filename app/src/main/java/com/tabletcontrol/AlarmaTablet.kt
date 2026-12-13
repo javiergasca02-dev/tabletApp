@@ -24,6 +24,7 @@ object AlarmaTablet {
     private const val RC_PREPARAR = 202
     private const val RC_AMANECER = 203
     private const val RC_POSPUESTA = 204
+    private const val RC_NOCHE = 205
 
     fun reprogramar(context: Context) {
         val alm = Almacen(context)
@@ -46,9 +47,28 @@ object AlarmaTablet {
         if (BuildConfig.V2 && cfg.amanecerMin > 0 && amanecer > ahora) programar(context, RC_AMANECER, amanecer, "AMANECER", proxDespertar, exacta = false)
         else cancelar(context, RC_AMANECER)
 
+        // Rato de "antes de dormir": la pantalla se enciende (tenue) con el resumen para mañana
+        if (cfg.pantallaNoche) programar(context, RC_NOCHE, proximoMinuto(ahora, cfg.nocheDesdeMin), "NOCHE", 0L, exacta = false)
+        else cancelar(context, RC_NOCHE)
+
         Panel.cambiar { it.copy(alarma = it.alarma.copy(proxima = proxAlarma ?: 0L), proximoDespertar = proxDespertar) }
         alm.alarma = Panel.actual.alarma
     }
+
+    /** Próxima vez (ms) que el reloj marca ese minuto del día. */
+    fun proximoMinuto(desde: Long, minuto: Int): Long {
+        val c = java.util.Calendar.getInstance().apply {
+            timeInMillis = desde
+            set(java.util.Calendar.HOUR_OF_DAY, minuto / 60); set(java.util.Calendar.MINUTE, minuto % 60)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }
+        if (c.timeInMillis <= desde) c.add(java.util.Calendar.DAY_OF_YEAR, 1)
+        return c.timeInMillis
+    }
+
+    /** Minutos desde ahora hasta la hora de dormir. */
+    fun minutosHastaDormir(cfg: com.tabletcontrol.comun.ConfigPanel): Int =
+        ((proximoMinuto(System.currentTimeMillis(), cfg.horaDormirMin) - System.currentTimeMillis()) / 60_000L).toInt().coerceIn(1, 6 * 60)
 
     private fun pi(context: Context, codigo: Int, tipo: String, instancia: Long): PendingIntent =
         PendingIntent.getBroadcast(

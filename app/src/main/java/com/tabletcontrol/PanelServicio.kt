@@ -115,6 +115,12 @@ class PanelServicio : Service() {
                 }
             }
             "AMANECER" -> Amanecer.empezar(this, inst)
+            "NOCHE" -> {
+                // Rato antes de dormir: encendida (tenue) hasta la hora de dormir
+                Pantalla.despertar(this, AlarmaTablet.minutosHastaDormir(Panel.actual.config))
+                AlarmaTablet.reprogramar(this)
+                ambito.launch { actualizador.ciclo(forzar = true) }
+            }
             "ACTUALIZAR" -> ambito.launch { actualizador.ciclo(forzar = true) }
             "REPROGRAMAR" -> AlarmaTablet.reprogramar(this)
         }

@@ -118,8 +118,14 @@ data class ConfigPanel(
     val minutosDespierto: Int = 60,
     val casa: Lugar = CASA_POR_DEFECTO,
     val destinos: List<Destino> = listOf(GETAFE_POR_DEFECTO),
-    val umbralAbrigo: Int = 8,
+    // Escalera de capas de RopaTiempo (sensación térmica mínima de las horas que pasas fuera):
+    // ≥ sudadera: nada encima · capa fina · capa gruesa · capa fina + abrigo fino ·
+    // capa fina + abrigo grueso · todo grueso
     val umbralSudadera: Int = 16,
+    val umbralCapaGruesa: Int = 12,
+    val umbralAbrigo: Int = 8,
+    val umbralAbrigoGrueso: Int = 4,
+    val umbralTodoGrueso: Int = 0,
     val umbralLluvia: Int = 40,
     /** Frase de cifrado de finanzas_app (FINANZAS_KEY) para leer tu resumen matinal. */
     val claveFinanzas: String = "",
@@ -128,6 +134,13 @@ data class ConfigPanel(
     /** Precio máximo de vivienda (€) para destacar promociones de VPO. */
     val presupuestoVivienda: Int = 250_000,
     val avisarLlamadas: Boolean = true,
+    /** Pantalla encendida un rato antes de dormir (resumen del día y lo de mañana). */
+    val pantallaNoche: Boolean = true,
+    val nocheDesdeMin: Int = 22 * 60,
+    /** Código secreto que une móvil y tablet en Firebase (lo crea el móvil). */
+    val codigoNube: String = "",
+    /** Ya se ha enseñado la guía en la tablet. */
+    val guiaVista: Boolean = false,
     // ---- Opciones de la versión 2 (la v1 las ignora) ----
     val vozResumen: Boolean = true,
     val amanecerMin: Int = 10,
@@ -149,12 +162,19 @@ data class ConfigPanel(
         .put("destinos", JSONArray().apply { destinos.forEach { put(it.toJson()) } })
         .put("umbralAbrigo", umbralAbrigo)
         .put("umbralSudadera", umbralSudadera)
+        .put("umbralCapaGruesa", umbralCapaGruesa)
+        .put("umbralAbrigoGrueso", umbralAbrigoGrueso)
+        .put("umbralTodoGrueso", umbralTodoGrueso)
         .put("umbralLluvia", umbralLluvia)
         .put("claveFinanzas", claveFinanzas)
         .put("repoFinanzas", repoFinanzas)
         .put("recordatorios", JSONArray().apply { recordatorios.forEach { put(it.toJson()) } })
         .put("presupuestoVivienda", presupuestoVivienda)
         .put("avisarLlamadas", avisarLlamadas)
+        .put("pantallaNoche", pantallaNoche)
+        .put("nocheDesdeMin", nocheDesdeMin)
+        .put("codigoNube", codigoNube)
+        .put("guiaVista", guiaVista)
         .put("vozResumen", vozResumen)
         .put("amanecerMin", amanecerMin)
         .put("modoNoche", modoNoche)
@@ -196,12 +216,19 @@ data class ConfigPanel(
                 destinos = if (o.has("destinos")) o.optJSONArray("destinos").objetos().map { Destino.fromJson(it) } else d.destinos,
                 umbralAbrigo = o.optInt("umbralAbrigo", d.umbralAbrigo),
                 umbralSudadera = o.optInt("umbralSudadera", d.umbralSudadera),
+                umbralCapaGruesa = o.optInt("umbralCapaGruesa", d.umbralCapaGruesa),
+                umbralAbrigoGrueso = o.optInt("umbralAbrigoGrueso", d.umbralAbrigoGrueso),
+                umbralTodoGrueso = o.optInt("umbralTodoGrueso", d.umbralTodoGrueso),
                 umbralLluvia = o.optInt("umbralLluvia", d.umbralLluvia),
                 claveFinanzas = o.optString("claveFinanzas", ""),
                 repoFinanzas = o.optString("repoFinanzas", d.repoFinanzas),
                 recordatorios = o.optJSONArray("recordatorios").objetos().map { Recordatorio.fromJson(it) },
                 presupuestoVivienda = o.optInt("presupuestoVivienda", d.presupuestoVivienda),
                 avisarLlamadas = o.optBoolean("avisarLlamadas", d.avisarLlamadas),
+                pantallaNoche = o.optBoolean("pantallaNoche", d.pantallaNoche),
+                nocheDesdeMin = o.optInt("nocheDesdeMin", d.nocheDesdeMin),
+                codigoNube = o.optString("codigoNube", ""),
+                guiaVista = o.optBoolean("guiaVista", false),
                 vozResumen = o.optBoolean("vozResumen", d.vozResumen),
                 amanecerMin = o.optInt("amanecerMin", d.amanecerMin),
                 modoNoche = o.optBoolean("modoNoche", d.modoNoche),

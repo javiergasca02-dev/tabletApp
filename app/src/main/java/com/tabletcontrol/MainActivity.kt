@@ -84,7 +84,10 @@ class MainActivity : ComponentActivity() {
             abrirAjustes = { abrir(Intent(Settings.ACTION_SETTINGS)) },
             elegirInicio = { if (!abrir(Intent(Settings.ACTION_HOME_SETTINGS))) abrir(Intent(Settings.ACTION_SETTINGS)) },
             cerrarAviso = { Panel.cambiar { it.copy(aviso = null) } },
-            probarVoz = { Voz.buenosDias(this) }
+            probarVoz = { Voz.buenosDias(this) },
+            tocar = { Pantalla.despertar(this, 5) },
+            guiaVista = { Almacen(this).guiaVista = true },
+            mostrarGuiaAlEmpezar = !Almacen(this).guiaVista
         )
 
         setContent {
@@ -135,9 +138,12 @@ class MainActivity : ComponentActivity() {
         val hora = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         // De noche, salvo que te acabes de despertar (alarma atendida hace menos de 2 h)
         val noche = (hora >= 23 || hora < 7) && ahora - e.alarma.atendida > 2 * 3_600_000L
+        val rato = com.tabletcontrol.ui.enRatoNoche(e, java.time.LocalDateTime.now())
         val brillo = when {
             BuildConfig.V2 && e.amanecer >= 0f -> 0.02f + 0.9f * e.amanecer
             e.alarma.sonando -> 1f
+            // Antes de dormir: pantalla tenue
+            rato -> 0.18f
             // De noche, una llamada o un aviso no deben deslumbrar
             noche -> 0.08f
             else -> -1f   // el automático de Android
