@@ -16,3 +16,6 @@ local.properties
 
 .kotlin
 /.idea
+
+# Firebase: no subir la configuración al repositorio público
+google-services.json

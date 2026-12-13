@@ -65,6 +65,7 @@ import com.tabletcontrol.comun.Llamada
 import com.tabletcontrol.comun.Lugar
 import com.tabletcontrol.comun.Modo
 import com.tabletcontrol.comun.NOMBRE_DIA
+import com.tabletcontrol.comun.Nube
 import com.tabletcontrol.comun.Recordatorio
 import com.tabletcontrol.comun.horaTexto
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +85,10 @@ private fun fecha(ms: Long, patron: String = "EEE d MMM, HH:mm") = SimpleDateFor
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Firebase (si se compiló con google-services.json) y el código secreto que une móvil y tablet
+        Nube.iniciar(this, BuildConfig.FB_API_KEY, BuildConfig.FB_APP_ID, BuildConfig.FB_PROJECT_ID, BuildConfig.FB_DB_URL)
+        val alm = AlmacenMovil(this)
+        if (alm.config.codigoNube.isBlank()) alm.config = alm.config.copy(codigoNube = Nube.codigoNuevo())
         Respaldo.programar(this)
         Noche.programarBateria(this)
         setContent {
@@ -110,7 +115,16 @@ private fun Pantalla() {
         cfg = nueva.copy(version = System.currentTimeMillis())
         alm.config = cfg
         Respaldo.programar(ctx)
+        // Por la nube llega a la tablet aunque no estés en casa
+        Nube.escribir(cfg.codigoNube, "config", cfg.toJson())
         cambios++
+    }
+
+    // Lo que publica la tablet en la nube (para verla desde fuera de casa)
+    var estadoNube by remember { mutableStateOf<JSONObject?>(null) }
+    androidx.compose.runtime.DisposableEffect(cfg.codigoNube) {
+        val parar = Nube.escuchar(cfg.codigoNube, "estado") { estadoNube = it }
+        onDispose { parar() }
     }
 
     // Cada cambio se envía a la tablet (un segundo después del último toque)
@@ -136,9 +150,41 @@ private fun Pantalla() {
         Ayuda("Lo que cambies aquí se envía solo a la tablet.")
         Spacer(Modifier.height(8.dp))
 
+        // ------------------------------------------------ Guía rápida
+        var guia by remember { mutableStateOf(!alm.guiaVista) }
+        Seccion("Guía rápida", "📖") {
+            if (guia) {
+                listOf(
+                    "1️⃣  El móvil y la tablet tienen que estar en la misma wifi. Arriba verás «Conectado».",
+                    "2️⃣  En «Despertador» elige a qué hora te levantas cada día y activa el interruptor para que suene.",
+                    "3️⃣  En «Casa y destinos» pon tu casa y los sitios a los que vas (trabajo, facultad…). Así la tablet te dice qué ponerte y a qué hora salir.",
+                    "4️⃣  En «Recordatorios» apunta lo que no quieres olvidar: saldrá en la tablet.",
+                    "5️⃣  Si no apagas la alarma de la tablet, a los 5 minutos sonará este móvil. Si estás fuera de casa, sonará el móvil a la hora.",
+                    "6️⃣  Todo se guarda y se envía solo. No hay que pulsar «Guardar».",
+                    "⚙️  En «Más opciones» (abajo del todo) están la ropa, las finanzas, las llamadas y las pruebas."
+                ).forEach { Text(it, fontSize = 16.sp, modifier = Modifier.padding(vertical = 3.dp)) }
+                FilaBotones { Button(onClick = { guia = false; alm.guiaVista = true }) { Text("Entendido", fontSize = 17.sp) } }
+            } else {
+                FilaBotones { OutlinedButton(onClick = { guia = true }) { Text("Ver la guía") } }
+            }
+        }
+
         // ------------------------------------------------ Tablet
         Seccion("Tablet", "📟") {
             Text(estado.ifBlank { "…" }, fontSize = 15.sp)
+            if (Nube.activa) {
+                val en = estadoNube
+                val visto = en?.optLong("visto") ?: 0L
+                val hace = (System.currentTimeMillis() - visto) / 60_000L
+                Text(
+                    if (en == null || visto == 0L) "☁️ Nube activada · esperando a la tablet"
+                    else "☁️ Tablet vista hace ${if (hace < 1) "un momento" else "$hace min"} · batería ${en.optInt("bateria", -1)} %",
+                    fontSize = 14.sp
+                )
+            } else {
+                Ayuda("☁️ Nube sin activar (solo funciona en la wifi de casa). Ver PENDIENTE_PEDRO.md.")
+            }
+            if (Nube.error.isNotBlank() && Nube.activa) Ayuda(Nube.error)
             tabletas.forEach { Ayuda("• ${it.nombre} ${it.sabor} — ${it.host}:${it.puerto}") }
             var ip by remember { mutableStateOf("") }
             FilaBotones {
@@ -259,14 +305,6 @@ private fun Pantalla() {
         }
         if (buscandoCasa) BuscarLugar("Tu casa", onElegido = { l -> guardar(cfg.copy(casa = l)); buscandoCasa = false }, onCerrar = { buscandoCasa = false })
 
-        // ------------------------------------------------ Ropa
-        Seccion("Ropa", "🧣") {
-            Ayuda("Según la sensación térmica más baja de las horas que pasas fuera (como en RopaTiempo).")
-            Paso("Abrigo por debajo de", cfg.umbralAbrigo, -10..25, unidad = "°") { guardar(cfg.copy(umbralAbrigo = it)) }
-            Paso("Sudadera por debajo de", cfg.umbralSudadera, 0..30, unidad = "°") { guardar(cfg.copy(umbralSudadera = it)) }
-            Paso("Paraguas si la lluvia llega al", cfg.umbralLluvia, 5..100, 5, " %") { guardar(cfg.copy(umbralLluvia = it)) }
-        }
-
         // ------------------------------------------------ Recordatorios
         Seccion("Recordatorios", "📌") {
             var texto by remember { mutableStateOf("") }
@@ -286,6 +324,49 @@ private fun Pantalla() {
                     guardar(cfg.copy(recordatorios = cfg.recordatorios + Recordatorio(UUID.randomUUID().toString().take(8), texto.trim(), dia)))
                     texto = ""; dia = ""
                 }) { Text("Añadir") }
+            }
+        }
+
+        // ------------------------------------------------ Más opciones
+        var avanzado by remember { mutableStateOf(false) }
+        Button(
+            onClick = { avanzado = !avanzado },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(56.dp)
+        ) { Text(if (avanzado) "▲  Ocultar opciones" else "⚙️  Más opciones", fontSize = 18.sp) }
+        if (avanzado) {
+
+        // ------------------------------------------------ Pantalla
+        Seccion("Pantalla de la tablet", "🖥️") {
+            Paso("Encendida al despertar", cfg.minutosDespierto, 5..240, 5, " min") { guardar(cfg.copy(minutosDespierto = it)) }
+            FilaInterruptor("Resumen antes de dormir", cfg.pantallaNoche,
+                "Un rato por la noche la pantalla se enciende tenue con lo de mañana. Después se apaga hasta la hora de despertar.") {
+                guardar(cfg.copy(pantallaNoche = it))
+            }
+            if (cfg.pantallaNoche) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Desde", fontSize = 16.sp, modifier = Modifier.weight(1f)); BotonHora(cfg.nocheDesdeMin) { guardar(cfg.copy(nocheDesdeMin = it)) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Hasta (hora de dormir)", fontSize = 16.sp, modifier = Modifier.weight(1f)); BotonHora(cfg.horaDormirMin) { guardar(cfg.copy(horaDormirMin = it)) }
+                }
+            }
+        }
+
+        // ------------------------------------------------ Ropa
+        Seccion("Ropa", "🧣") {
+            Ayuda("Igual que en RopaTiempo: según la sensación térmica más baja de las horas que pasas fuera. Por debajo de cada temperatura se añade una capa.")
+            Paso("Jersey o sudadera fina", cfg.umbralSudadera, -10..30, unidad = "°") { guardar(cfg.copy(umbralSudadera = it)) }
+            Paso("Jersey o sudadera gorda", cfg.umbralCapaGruesa, -10..30, unidad = "°") { guardar(cfg.copy(umbralCapaGruesa = it)) }
+            Paso("Abrigo fino", cfg.umbralAbrigo, -10..30, unidad = "°") { guardar(cfg.copy(umbralAbrigo = it)) }
+            Paso("Abrigo gordo", cfg.umbralAbrigoGrueso, -15..30, unidad = "°") { guardar(cfg.copy(umbralAbrigoGrueso = it)) }
+            Paso("Todo gordo", cfg.umbralTodoGrueso, -20..30, unidad = "°") { guardar(cfg.copy(umbralTodoGrueso = it)) }
+            Paso("Paraguas si la lluvia llega al", cfg.umbralLluvia, 5..100, 5, " %") { guardar(cfg.copy(umbralLluvia = it)) }
+            FilaBotones {
+                OutlinedButton(onClick = {
+                    val d = ConfigPanel()
+                    guardar(cfg.copy(umbralSudadera = d.umbralSudadera, umbralCapaGruesa = d.umbralCapaGruesa, umbralAbrigo = d.umbralAbrigo,
+                        umbralAbrigoGrueso = d.umbralAbrigoGrueso, umbralTodoGrueso = d.umbralTodoGrueso, umbralLluvia = d.umbralLluvia))
+                }) { Text("Volver a los valores normales") }
             }
         }
 
@@ -375,7 +456,12 @@ private fun Pantalla() {
             fun enviarPrueba(ruta: String, cuerpo: JSONObject, ok: String) {
                 ambito.launch {
                     val n = withContext(Dispatchers.IO) { Conexion.enviar(ctx, ruta, cuerpo, buscarSiNo = true) }
-                    estado = if (n > 0) ok else "⚠️ No se encontró la tablet"
+                    // Fuera de casa: por la nube (encender, aviso y actualizar)
+                    val tipo = when (ruta) { "/despertar" -> "despertar"; "/aviso" -> "aviso"; "/actualizar" -> "actualizar"; else -> "" }
+                    if (n == 0 && Nube.activa && tipo.isNotEmpty()) {
+                        Nube.escribir(cfg.codigoNube, "orden", JSONObject(cuerpo.toString()).put("tipo", tipo).put("t", System.currentTimeMillis()))
+                        estado = "$ok (por la nube)"
+                    } else estado = if (n > 0) ok else "⚠️ No se encontró la tablet"
                 }
             }
             FilaBotones {
@@ -392,6 +478,7 @@ private fun Pantalla() {
             FilaBotones {
                 OutlinedButton(onClick = { Respaldo.probar(ctx, 10); estado = "La alarma del móvil sonará en 10 s" }) { Text("Alarma del móvil (10 s)") }
             }
+        }
         }
         Spacer(Modifier.height(40.dp))
     }

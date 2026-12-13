@@ -17,5 +17,8 @@ android {
 }
 
 dependencies {
-    // Sin dependencias: usa org.json y java.net de Android
+    // Firebase (opcional: solo se usa si el proyecto tiene google-services.json)
+    api(platform(libs.firebase.bom))
+    api(libs.firebase.database)
+    api(libs.firebase.auth)
 }

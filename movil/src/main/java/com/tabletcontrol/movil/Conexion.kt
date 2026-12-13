@@ -63,6 +63,10 @@ class AlmacenMovil(context: Context) {
         get() = p.getString("tel_numero", "").orEmpty()
         set(v) { p.edit().putString("tel_numero", v).apply() }
 
+    var guiaVista: Boolean
+        get() = p.getBoolean("guia_vista", false)
+        set(v) { p.edit().putBoolean("guia_vista", v).apply() }
+
     // v2: resumen de la noche
     var resumenNoche: Boolean
         get() = p.getBoolean("resumen_noche", true)

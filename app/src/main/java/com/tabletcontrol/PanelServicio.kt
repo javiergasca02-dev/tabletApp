@@ -11,8 +11,11 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.tabletcontrol.comun.Aviso
 import com.tabletcontrol.comun.ConfigPanel
+import com.tabletcontrol.comun.Nube
 import com.tabletcontrol.comun.Protocolo
+import org.json.JSONObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,6 +50,9 @@ class PanelServicio : Service() {
     private var servidor: Servidor? = null
     private var nsd: NsdManager? = null
     private var registro: NsdManager.RegistrationListener? = null
+    private var dejarDeEscuchar: List<() -> Unit> = emptyList()
+    private var codigoEscuchado = ""
+    private var ultimaOrden = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -75,11 +81,17 @@ class PanelServicio : Service() {
         }).also { it.arrancar() }
         anunciar()
 
+        // Firebase (si la app se compiló con google-services.json)
+        Nube.iniciar(this, BuildConfig.FB_API_KEY, BuildConfig.FB_APP_ID, BuildConfig.FB_PROJECT_ID, BuildConfig.FB_DB_URL)
+        escucharNube()
+
         // Bucle de actualización: cada minuto mira qué toca (no gasta si no toca nada)
         ambito.launch {
+            var vuelta = 0
             while (isActive) {
                 runCatching { actualizador.ciclo() }
                 limpiarCaducados()
+                if (vuelta++ % 5 == 0) publicarEstado()
                 delay(60_000L)
             }
         }
@@ -128,6 +140,7 @@ class PanelServicio : Service() {
     }
 
     override fun onDestroy() {
+        dejarDeEscuchar.forEach { runCatching { it() } }
         servidor?.parar()
         retirarAnuncio()
         ambito.cancel()
@@ -142,6 +155,54 @@ class PanelServicio : Service() {
         AlarmaTablet.reprogramar(this)
         actualizador.invalidar()
         ambito.launch { actualizador.ciclo() }
+        if (nueva.codigoNube != codigoEscuchado) escucharNube()
+        publicarEstado()
+    }
+
+    // ---------- Firebase ----------
+
+    private fun escucharNube() {
+        val codigo = Panel.actual.config.codigoNube
+        dejarDeEscuchar.forEach { runCatching { it() } }
+        dejarDeEscuchar = emptyList()
+        codigoEscuchado = codigo
+        if (!Nube.activa || codigo.isBlank()) return
+        dejarDeEscuchar = listOf(
+            // Configuración nueva desde el móvil (aunque no esté en casa)
+            Nube.escuchar(codigo, "config") { o ->
+                val cfg = ConfigPanel.fromJson(o)
+                if (cfg.version > Panel.actual.config.version) aplicarConfig(cfg)
+            },
+            // Órdenes puntuales: encender, aviso, actualizar
+            Nube.escuchar(codigo, "orden") { o ->
+                val t = o.optLong("t")
+                if (t <= ultimaOrden || System.currentTimeMillis() - t > 10 * 60_000L) return@escuchar
+                ultimaOrden = t
+                when (o.optString("tipo")) {
+                    "despertar" -> Pantalla.despertar(this, o.optInt("minutos", 5).coerceIn(1, 240))
+                    "aviso" -> {
+                        val a = Aviso.fromJson(o)
+                        Panel.cambiar { it.copy(aviso = a, avisoHasta = System.currentTimeMillis() + a.minutos * 60_000L) }
+                        Pantalla.despertar(this, a.minutos.coerceAtMost(5))
+                    }
+                    "actualizar" -> ambito.launch { actualizador.ciclo(forzar = true) }
+                }
+            }
+        )
+    }
+
+    /** Lo que ve el móvil desde fuera: si la tablet está viva, su alarma y su batería. */
+    private fun publicarEstado() {
+        val e = Panel.actual
+        if (!Nube.activa || e.config.codigoNube.isBlank()) return
+        Nube.escribir(e.config.codigoNube, "estado", JSONObject()
+            .put("visto", System.currentTimeMillis())
+            .put("sabor", if (BuildConfig.V2) "v2" else "v1")
+            .put("ip", e.ip)
+            .put("bateria", Bateria.estado.first)
+            .put("cargando", Bateria.estado.second)
+            .put("alarma", e.alarma.toJson())
+            .put("configVersion", e.config.version))
     }
 
     private fun limpiarCaducados() {
