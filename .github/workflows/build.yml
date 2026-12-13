@@ -16,32 +16,21 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
-      - uses: android-actions/setup-android@v3
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
       - name: Compilar APKs
         run: |
           chmod +x gradlew
-          set +e
-          ./gradlew assembleDebug --no-daemon --stacktrace > build.log 2>&1
-          echo "EXIT=$?" >> build.log
-          true
-      - name: Guardar log y APKs en la rama builds
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
+      - name: Publicar registro y APKs en rama builds
+        if: always()
         run: |
-          SHA=${GITHUB_SHA::7}
-          mkdir -p /tmp/out
-          cp build.log /tmp/out/build-$SHA.log
-          grep -E "^e: |error:|FAILURE|What went wrong|BUILD (SUCCESSFUL|FAILED)|EXIT=" -A3 build.log | head -200 > /tmp/out/resumen-$SHA.txt || true
-          find . -path '*/build/outputs/apk/*' -name '*.apk' -exec cp {} /tmp/out/ \;
-          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
-          git fetch origin builds || true
-          if git rev-parse --verify origin/builds >/dev/null 2>&1; then
-            git checkout -B builds origin/builds
-          else
-            git checkout --orphan builds; git rm -rf . >/dev/null
-          fi
-          rm -f *.apk
-          cp /tmp/out/* .
-          echo "$SHA" > ULTIMO.txt
-          git add -A
-          git commit -m "build $SHA" || true
-          git push origin builds
+          mkdir -p /tmp/log
+          cp build.log /tmp/log/build.log 2>/dev/null || true
+          grep -E "^e: |^w: .*deprecat|error:|FAILED|What went wrong" -A3 build.log | grep -v "^w:" > /tmp/log/errores.txt 2>/dev/null || true
+          find . -path '*/build/outputs/apk/*' -name '*.apk' -exec cp {} /tmp/log/ \; || true
+          echo "${{ github.sha }} ${{ job.status }}" > /tmp/log/estado.txt
+          cd /tmp/log && git init -q -b builds && git add . \
+            && git -c user.name=ci -c user.email=ci@example.com commit -qm "build ${{ github.sha }}" \
+            && git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" builds
