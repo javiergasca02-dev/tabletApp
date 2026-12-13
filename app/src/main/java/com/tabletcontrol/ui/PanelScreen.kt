@@ -464,6 +464,14 @@ private val PASOS_GUIA = listOf(
     "⚙️" to "Para pruebas y ajustes, mantén pulsada la hora grande de arriba."
 )
 
+private val PASOS_V3 = listOf(
+    "📝" to "Las notas de casa salen aquí. Toca una para marcarla como leída.",
+    "🛒" to "En la lista de la compra, toca una cosa para tacharla.",
+    "⏲️" to "Temporizadores: toca un tiempo y suena al acabar. Toca la pantalla para pararlo.",
+    "🖼️" to "Si nadie toca la pantalla un rato, salen tus fotos. Toca para volver.",
+    "🌧" to "Por la noche, «Sonido para dormir» pone lluvia o mar y se apaga solo."
+)
+
 @Composable
 private fun Guia(onCerrar: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0xE6000000)).padding(40.dp), contentAlignment = Alignment.Center) {
@@ -472,7 +480,7 @@ private fun Guia(onCerrar: () -> Unit) {
         ) {
             Text("Cómo funciona el panel", fontSize = 28.sp, color = C.texto, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(14.dp))
-            PASOS_GUIA.forEach { (ic, txt) ->
+            (if (BuildConfig.V3) PASOS_GUIA.take(4) + PASOS_V3 else PASOS_GUIA).forEach { (ic, txt) ->
                 Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(ic, fontSize = 24.sp, modifier = Modifier.width(40.dp))
                     Text(txt, fontSize = 17.sp, color = C.texto, lineHeight = 22.sp)

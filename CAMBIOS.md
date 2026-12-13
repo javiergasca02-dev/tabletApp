@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 2026-12-14 (01:00) · v3 «Panel de casa» (ver VISION_V3.md)
+- Nueva variante **v3** (`com.tabletcontrol.v3`, puerto 8767, nombre «Panel de casa»), además de la v1 y la v2.
+- Tarjetas a elegir y ordenar desde el móvil (Configuración → 🧩 Tarjetas del panel).
+- Notas de casa (con «leída» visible en el móvil), lista de la compra (se tacha en la tablet),
+  temporizadores de cocina, marco de fotos (fotos enviadas por la wifi) y sonidos para dormir generados en la tablet.
+- Móvil: nueva pantalla **🏠 Casa** (botón grande en Hoy).
+- Firebase: registrada la app v3; `google-services.json` actualizado en `app\` y `movil\`.
+- Archivos: `app/.../Casa.kt`, `app/.../ui/TarjetasCasa.kt`, cambios en `PanelScreen.kt`, `PanelServicio.kt`,
+  `Servidor.kt`, `Informe.kt`, `MainActivity.kt`; `comun/.../Config.kt` (Nota, ItemCompra, Modulo),
+  `Protocolo.kt`; móvil `Fotos.kt`, `ui/Casa.kt` y menús.
+
 ## 2026-12-14 (00:10) · Clave de finanzas visible y comprobada
 - Móvil → Configuración → Finanzas: la clave se ve mientras escribes. «Guardar y comprobar» descarga tu
   resumen y dice si la clave es correcta (si no lo es, no se guarda).

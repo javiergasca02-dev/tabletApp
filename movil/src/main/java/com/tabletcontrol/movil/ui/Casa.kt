@@ -49,7 +49,7 @@ import java.util.Locale
 import java.util.UUID
 
 private val PAD = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-private val SONIDOS = listOf("lluvia" to "🌧 Lluvia", "mar" to "🌊 Mar", "marron" to "🟤 Profundo", "blanco" to "⚪ Blanco")
+private val SONIDOS = listOf("lluvia" to "🌧 Lluvia", "mar" to "🌊 Mar", "marron" to "🌑 Profundo", "blanco" to "⚪ Blanco")
 
 private fun JSONObject?.conjunto(k: String): Set<String> = this?.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } ?: emptySet()
 

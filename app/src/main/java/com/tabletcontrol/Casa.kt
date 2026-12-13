@@ -43,7 +43,7 @@ data class SonidoActivo(val tipo: TipoSonido, val hasta: Long)
 enum class TipoSonido(val id: String, val titulo: String, val emoji: String) {
     LLUVIA("lluvia", "Lluvia", "🌧"),
     MAR("mar", "Mar", "🌊"),
-    MARRON("marron", "Ruido profundo", "🟤"),
+    MARRON("marron", "Ruido profundo", "🌑"),
     BLANCO("blanco", "Ruido blanco", "⚪");
 
     companion object { fun de(id: String) = entries.firstOrNull { it.id == id } ?: LLUVIA }
