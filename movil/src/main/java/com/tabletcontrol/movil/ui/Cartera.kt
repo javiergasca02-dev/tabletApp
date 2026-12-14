@@ -71,6 +71,14 @@ fun PantallaCartera(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, datos: Dat
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         // ---- Resumen
         SectionCard(title = "Resumen", icon = "💼") {
+            // Lo de hoy, en una frase y con la gráfica de toda la cartera junta
+            r?.diaEur?.let { dia ->
+                Text((if (dia >= 0) "Hoy +" else "Hoy −") + eur(kotlin.math.abs(dia)) + " (" + signo(r.diaPct) + ")",
+                    style = MaterialTheme.typography.headlineSmall, color = colorCambio(r.diaPct))
+                val serie = m?.let { com.tabletcontrol.datos.serieCartera(cfg, it).first }.orEmpty()
+                if (serie.size >= 2) MiniGrafico(serie, colorCambio(serie.last()), Modifier.fillMaxWidth().height(56.dp).padding(vertical = 4.dp), base = 0.0)
+                Spacer(Modifier.height(6.dp))
+            }
             Row(Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
                     Hint("Invertido ahora")
