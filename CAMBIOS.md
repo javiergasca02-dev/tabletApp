@@ -202,3 +202,11 @@
 ## 13 dic 2026 (tarde) — Primera versión completa
 - Fases 1-5: panel, alarma con respaldo, llamadas, tiempo, ropa, salida, incidencias, agenda, finanzas, aire,
   VPO, marcador de Claude. Versión v2 con extras. App del móvil. Ver `cambios_propuestos_v2.txt`.
+
+## 14/12 — Versión developer y por qué no se actualizaba «El mercado hoy»
+- **Causa**: el análisis de finanzas_app (GitHub Actions, `backend.yml`) falló a las 07:52 con código 3 = no pudo descifrar la configuración tras cambiar FINANZAS_KEY. Además GitHub ejecuta su horario «cada 15 min» solo 1-3 veces al día, así que el resumen (noticias, análisis, eventos) llega con horas de retraso. Los precios en directo (Yahoo) sí se actualizaban cada 10 min.
+- **Versión developer** (`devDebug` en tablet y móvil, «Panel dev», puerto 8768, se instala junto a las otras): lleva tus datos de `datos_personales.properties` (no está en git, no se sube a la nube):
+  - `FINANZAS_KEY` se usa si en ajustes no hay clave.
+  - Con `GITHUB_TOKEN`, la tablet lanza el análisis de finanzas_app cada 30 min (7-23 h; cada 2 h en fin de semana) si el último tiene más de 25 min. El móvil tiene botón «Analizar ahora».
+- La tarjeta de mercado muestra la antigüedad del análisis si pasa de 1 h.
+- Variantes: tablet `v1/v2/v3/devDebug`; móvil ahora `normalDebug` o `devDebug`.
