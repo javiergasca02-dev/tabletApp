@@ -41,19 +41,18 @@ class Capturas {
 
     private fun esperar() { repeat(25) { r.mainClock.advanceTimeBy(400); Thread.sleep(250) } }
 
-    @Test fun movil() {
-        val (cfg, datos) = datos()
+    private fun hoy(nombre: String, oscuro: Boolean) {
+        val (cfg, datos) = ejemplo
         r.mainClock.autoAdvance = false
-        var oscuro by mutableStateOf(false)
         val tablet = JSONObject().put("visto", System.currentTimeMillis() - 30_000).put("bateria", 80).put("configVersion", cfg.version)
-        r.setContent {
-            TemaPanel(oscuro) {
-                PantallaHoy(cfg, datos, false, tablet, "", AccionesHoy({}, {}, {}, {}))
-            }
-        }
-        esperar(); guardar("movil_hoy_claro")
-        oscuro = true; esperar(); guardar("movil_hoy_oscuro")
+        r.setContent { TemaPanel(oscuro) { PantallaHoy(cfg, datos, false, tablet, "", AccionesHoy({}, {}, {}, {})) } }
+        esperar(); guardar(nombre)
     }
+
+    @Test fun hoyClaro() = hoy("movil_hoy_claro", false)
+    @Test fun hoyOscuro() = hoy("movil_hoy_oscuro", true)
+
+    private val ejemplo by lazy { datos() }
 
     private fun datos(): Pair<ConfigPanel, Datos> = runBlocking {
         val cfg = ConfigPanel(nombre = "Pedro", version = 5L, cartera = listOf(

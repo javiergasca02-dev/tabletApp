@@ -56,28 +56,21 @@ class Capturas {
         repeat(25) { r.mainClock.advanceTimeBy(400); Thread.sleep(250) }
     }
 
-    @Test fun tablet() {
-        val e = Ejemplo.estado()
+    private fun pantalla(nombre: String, claro: Boolean, contenido: @androidx.compose.runtime.Composable () -> Unit) {
         r.mainClock.autoAdvance = false
-        var cual by androidx.compose.runtime.mutableStateOf(0)
-        r.setContent {
-            Box(Modifier.fillMaxSize()) {
-                val hoy = LocalDate.now()
-                when (cual) {
-                    0 -> { Tema.claro = false; PantallaDia(e, hoy.atTime(11, 5), System.currentTimeMillis(), {}, {}, {}, EstadoCasa()) }
-                    1 -> { Tema.claro = true; PantallaDia(e, hoy.atTime(11, 5), System.currentTimeMillis(), {}, {}, {}, EstadoCasa()) }
-                    else -> { Tema.claro = false; PantallaNocheV3(e, hoy.atTime(22, 30), System.currentTimeMillis(), {}, EstadoCasa(), {}) }
-                }
-            }
-        }
-        esperar(); guardar("tablet_dia_oscuro")
-        cual = 1; esperar(); guardar("tablet_dia_claro")
-        cual = 2; esperar(); guardar("tablet_noche")
+        Tema.claro = claro
+        r.setContent { Box(Modifier.fillMaxSize()) { contenido() } }
+        esperar(); guardar(nombre)
     }
+
+    @Test fun diaOscuro() { val e = Ejemplo.e; pantalla("tablet_dia_oscuro", false) { PantallaDia(e, LocalDate.now().atTime(11, 5), System.currentTimeMillis(), {}, {}, {}, EstadoCasa()) } }
+    @Test fun diaClaro() { val e = Ejemplo.e; pantalla("tablet_dia_claro", true) { PantallaDia(e, LocalDate.now().atTime(11, 5), System.currentTimeMillis(), {}, {}, {}, EstadoCasa()) } }
+    @Test fun noche() { val e = Ejemplo.e; pantalla("tablet_noche", false) { PantallaNocheV3(e, LocalDate.now().atTime(22, 30), System.currentTimeMillis(), {}, EstadoCasa(), {}) } }
 }
 
 /** Datos de ejemplo: lo real (tiempo, VPO, cotizaciones) se descarga; tu cartera y el resumen de finanzas son inventados. */
 object Ejemplo {
+    val e: PanelEstado by lazy { estado() }
     fun estado(): PanelEstado = runBlocking {
         val cfg = ConfigPanel(nombre = "Pedro").let {
             it.copy(cartera = listOf(
