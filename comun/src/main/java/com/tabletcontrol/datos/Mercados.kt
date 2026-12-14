@@ -49,7 +49,9 @@ data class Indice(
     val puntos: List<Double>,
     val cierreAnterior: Double,
     /** Divisa de la cotización (USD, EUR…). */
-    val moneda: String = ""
+    val moneda: String = "",
+    /** Hora (segundos desde 1970) de cada punto, si se conoce. */
+    val tiempos: List<Long> = emptyList()
 )
 
 /** Una de tus acciones (de finanzas_app). */
@@ -75,7 +77,11 @@ data class FondoHoy(
 /** Noticia de tu resumen de finanzas_app. */
 data class NoticiaMercado(
     val titulo: String, val valores: List<String>, val impacto: String, val sinConfirmar: Boolean, val publicada: String,
-    val id: String = "", val porque: String = "", val fuente: String = "", val verificacion: String = "", val aviso: String = ""
+    val id: String = "", val porque: String = "", val fuente: String = "", val verificacion: String = "", val aviso: String = "",
+    /** De −1 (muy malo) a 1 (muy bueno) para las acciones afectadas, según finanzas_app. */
+    val sentimiento: Double? = null,
+    /** Qué ha pasado en pocas palabras (si finanzas_app lo da: campo short_es). */
+    val corto: String = ""
 )
 
 /** Algo de lo que estar pendiente: resultados, conferencias, datos macro… */
@@ -168,9 +174,11 @@ private fun indice(sim: String, nombre: String, rango: String = "1d", intervalo:
         val previo = meta.optDouble("chartPreviousClose", meta.optDouble("previousClose", Double.NaN))
         if (precio.isNaN() || previo.isNaN() || previo == 0.0) continue
         val cierres = r.optJSONObject("indicators")?.optJSONArray("quote")?.optJSONObject(0)?.optJSONArray("close")
-        val puntos = if (cierres == null) emptyList() else
-            (0 until cierres.length()).mapNotNull { i -> cierres.optDouble(i, Double.NaN).takeIf { !it.isNaN() } }
-        return Indice(sim, nombre, precio, (precio - previo) / previo * 100, puntos, previo, meta.optString("currency"))
+        val ts = r.optJSONArray("timestamp")
+        val pares = if (cierres == null) emptyList() else
+            (0 until cierres.length()).mapNotNull { i -> cierres.optDouble(i, Double.NaN).takeIf { !it.isNaN() }?.let { (ts?.optLong(i, 0L) ?: 0L) to it } }
+        return Indice(sim, nombre, precio, (precio - previo) / previo * 100, pares.map { it.second }, previo, meta.optString("currency"),
+            if (ts != null && pares.all { it.first > 0 }) pares.map { it.first } else emptyList())
     }
     return null
 }
@@ -234,7 +242,9 @@ private fun noticia(n: JSONObject): NoticiaMercado = NoticiaMercado(
     porque = n.optString("why_es").takeIf { it != "null" }.orEmpty(),
     fuente = n.optString("source").takeIf { it != "null" }.orEmpty(),
     verificacion = n.optString("verification_text").takeIf { it.isNotBlank() && it != "null" } ?: n.optString("verification").replace('_', ' '),
-    aviso = n.optString("warning_es").takeIf { it != "null" }.orEmpty()
+    aviso = n.optString("warning_es").takeIf { it != "null" }.orEmpty(),
+    sentimiento = n.num("sentiment"),
+    corto = (n.optString("short_es").takeIf { it.isNotBlank() && it != "null" } ?: n.optString("corto_es").takeIf { it.isNotBlank() && it != "null" }).orEmpty()
 )
 
 private fun f2(v: Double?, dec: Int = 2) = v?.let { String.format(java.util.Locale.forLanguageTag("es"), "%.${dec}f", it) } ?: "—"
@@ -466,4 +476,98 @@ fun resumenCartera(cfg: ConfigPanel, m: InfoMercados): ResumenCartera {
         conValor.mapNotNull { it.invertidoEur }.takeIf { it.isNotEmpty() }?.sum(),
         conValor.mapNotNull { it.diaEur }.takeIf { it.isNotEmpty() }?.sum()
     )
+}
+
+// ---------------------------------------------------------------- Para leer de un vistazo (tablet y móvil)
+
+private val VACIAS = setOf("de", "del", "la", "el", "los", "las", "en", "por", "con", "y", "a", "al", "que", "un", "una", "para", "tras", "su", "sus", "se", "e", "o", "u", "lo", "como", "sobre", "ante", "sin")
+
+/**
+ * Qué ha pasado, en 5 palabras como mucho. Si finanzas_app ya lo da (short_es) se usa tal cual; si no,
+ * se saca de su resumen: la primera frase, sin el nombre de la empresa, cortada donde tiene sentido.
+ */
+fun queHaPasado(n: NoticiaMercado, nombres: List<String> = emptyList(), max: Int = 5): String {
+    if (n.corto.isNotBlank()) return n.corto.trim().trimEnd('.')
+    var t = n.titulo.trim()
+    // Primera frase o primera parte
+    t = t.split(Regex("[.;:(]|, | — | - ")).firstOrNull { it.isNotBlank() }?.trim() ?: t
+    // Fuera el nombre de la empresa y el ticker, que ya se ven al lado
+    val quitar = (nombres + n.valores).flatMap { listOf(it) + it.split(" ").filter { w -> w.length > 3 } }.filter { it.length >= 2 }
+    var palabras = t.split(Regex("\\s+")).filter { it.isNotBlank() }
+    palabras = palabras.filterNot { w -> val l = w.trim(',', '\'', '"', '«', '»').lowercase(); quitar.any { it.lowercase() == l || it.lowercase().startsWith(l) && l.length > 3 } }
+    while (palabras.isNotEmpty() && palabras.first().lowercase() in VACIAS) palabras = palabras.drop(1)
+    var r = palabras.take(max)
+    while (r.size > 1 && r.last().lowercase().trim(',') in VACIAS) r = r.dropLast(1)
+    return r.joinToString(" ").trim(',', ' ').replaceFirstChar { it.uppercase() }
+}
+
+/** Bueno, malo o neutro para la acción: el sentimiento de finanzas_app (o, si no lo hay, palabras del resumen). */
+fun efectoNoticia(n: NoticiaMercado): Int {
+    n.sentimiento?.let { return when { it >= 0.15 -> 1; it <= -0.15 -> -1; else -> 0 } }
+    val t = n.titulo.lowercase()
+    val bueno = listOf("sube", "dispara", "récord", "supera", "mejora", "eleva", "aprueba", "gana", "crece", "acuerdo", "compra", "alza", "rebota", "beneficio")
+    val malo = listOf("cae", "baja", "desplom", "recorta", "rebaja", "pérdida", "demanda", "investiga", "multa", "retrasa", "hunde", "aranc", "restric", "dimite", "despid", "peor")
+    val b = bueno.count { it in t }; val m = malo.count { it in t }
+    return when { b > m -> 1; m > b -> -1; else -> 0 }
+}
+
+/** Algo de lo que estar pendiente, ya con la fecha dicha como se dice: hoy, mañana, el jueves, el 12 ene. */
+data class Pendiente(val cuando: String, val texto: String, val icono: String, val dias: Long?)
+
+fun pendientes(f: ResumenFinanzas?, hoy: java.time.LocalDate = java.time.LocalDate.now(), max: Int = 5): List<Pendiente> {
+    if (f == null) return emptyList()
+    val es = java.util.Locale.forLanguageTag("es-ES")
+    val res = mutableListOf<Pendiente>()
+    f.eventos.forEach { ev ->
+        val d = runCatching { java.time.LocalDate.parse(ev.fecha.take(10)) }.getOrNull()
+        val dias = d?.let { java.time.temporal.ChronoUnit.DAYS.between(hoy, it) }
+        val cuando = when {
+            dias == null -> ""
+            dias < 0L -> return@forEach
+            dias == 0L -> "Hoy"
+            dias == 1L -> "Mañana"
+            dias < 7L -> d.format(java.time.format.DateTimeFormatter.ofPattern("EEEE", es)).replaceFirstChar { it.uppercase() }
+            else -> d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", es))
+        }
+        res += Pendiente(cuando, ev.texto, ev.icono, dias)
+    }
+    // Lo que el resumen de la mañana dice que hay que vigilar (solo si es de hoy)
+    if (f.fecha == hoy.toString()) f.atencion.forEach { res += Pendiente("", it, "👀", null) }
+    return res.distinctBy { it.texto.lowercase().take(40) }
+        .sortedWith(compareBy<Pendiente> { it.dias ?: 3L })
+        .take(max)
+}
+
+/**
+ * Cómo ha ido tu cartera a lo largo del día, en euros respecto al cierre de ayer: una sola línea con
+ * todas tus acciones juntas (cada una pesa lo que vale tu posición). Si no hay cantidades, el % medio.
+ * Devuelve los puntos (cada 5 min) y si son euros (true) o % (false).
+ */
+fun serieCartera(cfg: ConfigPanel, m: InfoMercados): Pair<List<Double>, Boolean> {
+    val eurUsd = m.indices.firstOrNull { it.simbolo == "EURUSD=X" }?.precio
+    val pos = posicionesDe(cfg).associateBy { it.simbolo }
+    val series = m.directo.values.filter { it.tiempos.size == it.puntos.size && it.puntos.size >= 2 }
+    if (series.isEmpty()) return emptyList<Double>() to false
+    val conCantidad = series.all { pos[it.simbolo] != null && aEuros(1.0, it.moneda, eurUsd) != null }
+    // Solo la sesión más reciente de cada una (Yahoo puede traer el día anterior en algunas horas)
+    val t0 = series.minOf { it.tiempos.first() }
+    val t1 = series.maxOf { it.tiempos.last() }
+    val paso = 300L
+    val n = ((t1 - t0) / paso).toInt() + 1
+    if (n < 2 || n > 400) return emptyList<Double>() to false
+    val total = DoubleArray(n)
+    series.forEach { s ->
+        var j = 0
+        for (k in 0 until n) {
+            val t = t0 + k * paso
+            while (j + 1 < s.tiempos.size && s.tiempos[j + 1] <= t) j++
+            val precio = if (t < s.tiempos.first()) s.cierreAnterior else s.puntos[j]
+            val v = if (conCantidad) {
+                val q = pos[s.simbolo]!!.cantidad
+                (aEuros(precio, s.moneda, eurUsd)!! - aEuros(s.cierreAnterior, s.moneda, eurUsd)!!) * q
+            } else (precio - s.cierreAnterior) / s.cierreAnterior * 100 / series.size
+            total[k] += v
+        }
+    }
+    return total.toList() to conCantidad
 }

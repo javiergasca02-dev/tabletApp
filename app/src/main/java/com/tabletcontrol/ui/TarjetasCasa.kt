@@ -74,7 +74,7 @@ fun RejillaModulos(e: PanelEstado, casa: EstadoCasa, ahora: LocalDateTime, modif
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         columnas.forEachIndexed { c, col ->
             // En grande, el mercado y la vivienda algo más anchos que la ropa
-            val ancho = if (grande) (if (col.first() == Modulo.ROPA) 0.9f else 1.05f) else 1f
+            val ancho = if (grande) when (col.first()) { Modulo.FINANZAS -> 1.55f; Modulo.ROPA -> 0.9f; Modulo.VIVIENDA -> 0.95f; else -> 1f } else 1f
             Column(Modifier.weight(ancho), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 col.forEachIndexed { i, m ->
                     // La primera de cada columna algo más alta; las tarjetas entran una tras otra
@@ -168,7 +168,7 @@ fun TarjetaCompra(e: PanelEstado, casa: EstadoCasa, modifier: Modifier = Modifie
                         Row(Modifier.fillMaxWidth().clickable { Casa.tacharCompra(it.id) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(if (hecho) "☑" else "☐", fontSize = 15.sp, color = if (hecho) C.verde else C.suave)
                             Spacer(Modifier.width(6.dp))
-                            Text(it.texto, fontSize = T.normal, color = if (hecho) C.tenue else C.texto, maxLines = 1,
+                            Text(it.texto, fontSize = T.normal, color = if (hecho) C.tenue else C.texto, maxLines = 2,
                                 textDecoration = if (hecho) TextDecoration.LineThrough else null)
                         }
                     }
@@ -385,11 +385,11 @@ fun BarraAgenda(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modif
             Text(icono, fontSize = 28.sp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(importante.titulo, fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(importante.titulo, fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2)
                 Text(
                     importante.inicio.format(DateTimeFormatter.ofPattern(if (importante.todoElDia) "EEEE d 'de' MMMM" else "EEEE d 'de' MMMM, HH:mm", java.util.Locale.forLanguageTag("es-ES")))
                         .replaceFirstChar { it.uppercase() } + if (importante.lugar.isNotBlank()) " · ${importante.lugar}" else "",
-                    fontSize = 13.sp, color = Color(0xE6FFFFFF), maxLines = 1
+                    fontSize = 13.sp, color = Color(0xE6FFFFFF), maxLines = 2
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -437,7 +437,7 @@ fun BarraAgenda(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modif
                             titulo == "Esta semana" -> ev.inicio.format(DateTimeFormatter.ofPattern("EEE HH:mm", java.util.Locale.forLanguageTag("es-ES"))) + " "
                             else -> ev.inicio.format(HM) + " "
                         }
-                        Text(cuando + ev.titulo, fontSize = T.pequeno, color = C.texto, maxLines = 1)
+                        Text(cuando + ev.titulo, fontSize = T.pequeno, color = C.texto, maxLines = 2)
                     }
                 }
             }

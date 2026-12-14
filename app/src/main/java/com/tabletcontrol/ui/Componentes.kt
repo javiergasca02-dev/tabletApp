@@ -135,8 +135,8 @@ fun Vacio(icono: String, texto: String, sub: String = "") {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(icono, fontSize = 34.sp)
         Spacer(Modifier.height(4.dp))
-        Text(texto, fontSize = T.normal, color = C.texto, fontWeight = FontWeight.Medium, maxLines = 2)
-        if (sub.isNotBlank()) Text(sub, fontSize = T.pequeno, color = C.suave, maxLines = 2)
+        Text(texto, fontSize = T.normal, color = C.texto, fontWeight = FontWeight.Medium, maxLines = 3, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (sub.isNotBlank()) Text(sub, fontSize = T.pequeno, color = C.suave, maxLines = 3, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -155,7 +155,8 @@ fun Linea(
     tam: TextUnit = T.normal,
     color: Color = C.texto,
     peso: FontWeight = FontWeight.Normal,
-    maxLineas: Int = 1,
+    // Si no cabe en una línea, sigue en la de abajo (nunca se corta con «…» salvo que sea larguísimo)
+    maxLineas: Int = 3,
     modifier: Modifier = Modifier
 ) {
     Text(texto, fontSize = tam, color = color, fontWeight = peso, maxLines = maxLineas, overflow = TextOverflow.Ellipsis, modifier = modifier, lineHeight = tam * 1.2f)
@@ -168,9 +169,9 @@ fun Punto(color: Color, tam: Dp = 8.dp) {
 
 /** Fila con un punto de color y un texto. */
 @Composable
-fun FilaPunto(color: Color, texto: String, tam: TextUnit = T.normal, textoColor: Color = C.texto, maxLineas: Int = 1) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 1.5.dp)) {
-        Punto(color, 7.dp)
+fun FilaPunto(color: Color, texto: String, tam: TextUnit = T.normal, textoColor: Color = C.texto, maxLineas: Int = 3) {
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 1.5.dp)) {
+        Box(Modifier.padding(top = (tam.value * 0.45f).dp)) { Punto(color, 7.dp) }
         Spacer(Modifier.width(7.dp))
         Linea(texto, tam, textoColor, maxLineas = maxLineas)
     }

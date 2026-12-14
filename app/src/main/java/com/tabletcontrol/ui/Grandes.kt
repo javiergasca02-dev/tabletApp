@@ -46,6 +46,13 @@ import com.tabletcontrol.datos.momentoMercado
 import com.tabletcontrol.datos.planRopa
 import com.tabletcontrol.datos.resumenCartera
 import com.tabletcontrol.datos.texto
+import com.tabletcontrol.datos.InfoMercados
+import com.tabletcontrol.datos.pendientes
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.remember
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
@@ -123,108 +130,167 @@ fun TarjetaMercadoGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifie
     val momento = momentoMercado(ahora)
     Tarjeta(if (momento == Momento.SESION) "El mercado hoy" else momento.titulo, "📈", C.dinero, modifier, derecha = pie(s)) {
         if (m == null) { Vacio("📈", if (s.error != null) "Sin datos de mercados ahora" else "Cargando mercados…"); return@Tarjeta }
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            // Ancha: dos columnas (lo que importa | tu dinero). Estrecha: todo seguido.
+            if (maxWidth >= 430.dp) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight()) { BloquePendiente(e, m, ahora); BloqueTitulares(e, m) }
+                Column(Modifier.weight(1f).fillMaxHeight()) { BloqueCartera(e, m, ahora) }
+            } else Column(Modifier.fillMaxSize()) {
+                BloquePendiente(e, m, ahora, max = 3); BloqueCartera(e, m, ahora, compacto = true); BloqueTitulares(e, m, max = 3)
+            }
+        }
         val f = m.finanzas
-        if (f != null && f.fecha == ahora.toLocalDate().toString() && f.titular.isNotBlank()) Linea(f.titular, T.normal, C.texto, FontWeight.Medium, maxLineas = 2)
-
-        // ---- Tu cartera: valor, hoy y total respecto a lo invertido
-        val r = resumenCartera(e.config, m)
-        if (r.valorEur != null) {
-            Spacer(Modifier.height(5.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Cifra("Valor", eur(r.valorEur), C.texto, Modifier.weight(1f))
-                Cifra("Hoy", eurSigno(r.diaEur) + "\n" + signo(r.diaPct), colorCambio(r.diaPct), Modifier.weight(1f))
-                Cifra("Total", eurSigno(r.gananciaEur) + "\n" + signo(r.gananciaPct), colorCambio(r.gananciaPct), Modifier.weight(1f))
-            }
-        }
-        // Lo ganado vendiendo este año (toca para ver el histórico)
-        if (e.config.operaciones.isNotEmpty()) {
-            val g = com.tabletcontrol.datos.calcularCartera(e.config.operaciones).realizadoEn(ahora.year)
-            Row(Modifier.fillMaxWidth().clickable { Abierto.historial = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("💰 Ganado vendiendo en ${ahora.year}: ", fontSize = T.pequeno, color = C.suave)
-                Text(eurSigno(g), fontSize = T.pequeno, color = colorCambio(g), fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.weight(1f))
-                Text("histórico ›", fontSize = T.mini, color = C.azul)
-            }
-        }
-        // ---- Tus acciones: valor, día, respecto a lo invertido y total en €
-        if (r.filas.isNotEmpty()) {
-            Spacer(Modifier.height(5.dp))
-            Row(Modifier.fillMaxWidth()) {
-                listOf("ACCIÓN" to 1.25f, "PRECIO" to 0.95f, "DÍA" to 0.7f, "VS INV." to 0.7f, "TOTAL" to 0.85f).forEach { (t, w) ->
-                    Text(t, fontSize = 9.sp, color = C.suave, fontWeight = FontWeight.Bold, modifier = Modifier.weight(w), maxLines = 1)
-                }
-            }
-            r.filas.sortedByDescending { it.valorEur ?: 0.0 }.take(6).forEach { fl ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { Abierto.valor = fl.simbolo }.padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(fl.nombre, fontSize = T.pequeno, color = C.texto, maxLines = 1, modifier = Modifier.weight(1.25f))
-                    Text(precioTxt(fl.precio, fl.moneda), fontSize = 11.sp, color = C.suave, maxLines = 1, modifier = Modifier.weight(0.95f))
-                    Text(signo(fl.diaPct), fontSize = 11.sp, color = colorCambio(fl.diaPct), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(0.7f))
-                    Text(signo(fl.gananciaPct), fontSize = 11.sp, color = colorCambio(fl.gananciaPct), maxLines = 1, modifier = Modifier.weight(0.7f))
-                    Text(eur(fl.valorEur), fontSize = 11.sp, color = C.texto, maxLines = 1, modifier = Modifier.weight(0.85f))
-                }
-            }
-            if (e.config.cartera.isEmpty()) Linea("Pon tu cartera en el móvil (Finanzas) para ver lo invertido y el total", T.mini, C.tenue, maxLineas = 2)
-            else Linea("Toca una acción para ver su análisis", T.mini, C.tenue)
-        }
-        // ---- NVIDIA, la última semana
-        m.nvdaSemana?.let { n ->
-            Separador(6.dp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("NVIDIA · 5 días", fontSize = T.pequeno, color = C.texto, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(precioTxt(n.precio, n.moneda), fontSize = 11.sp, color = C.suave)
-                Spacer(Modifier.width(6.dp))
-                Pastilla(signo(n.cambioPct), colorCambio(n.cambioPct), T.mini)
-            }
-            MiniGrafico(n.puntos, colorCambio(n.cambioPct), Modifier.fillMaxWidth().height(52.dp).padding(top = 3.dp), base = n.cierreAnterior, relleno = true)
-        }
-        // ---- De qué estar pendiente
-        val eventos = f?.eventos.orEmpty()
-        if (eventos.isNotEmpty()) {
-            Separador(6.dp)
-            Linea("PENDIENTE", T.mini, C.suave, FontWeight.Bold)
-            eventos.take(3).forEach { ev ->
-                Linea("${ev.icono} " + (if (ev.fecha.isNotBlank()) fechaCorta(ev.fecha) + " · " else "") + ev.texto, T.pequeno, C.texto)
-            }
-        }
-        // ---- Titulares (tocar para ampliar)
-        val noticias = f?.noticias.orEmpty()
-        if (noticias.isNotEmpty()) {
-            Separador(6.dp)
-            Linea("TITULARES", T.mini, C.suave, FontWeight.Bold)
-            noticias.take(3).forEach { n ->
-                Row(Modifier.fillMaxWidth().clickable { Abierto.noticia = n.id.ifBlank { n.titulo } }.padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
-                    Box(Modifier.padding(top = 5.dp).size(7.dp).background(if (n.impacto == "alto") C.rojo else C.naranja, CircleShape))
-                    Spacer(Modifier.width(6.dp))
-                    Linea((if (n.sinConfirmar) "⚠️ " else "") + (if (n.valores.isNotEmpty()) n.valores.take(2).joinToString(", ") + ": " else "") + n.titulo,
-                        T.pequeno, C.texto, maxLineas = 2)
-                }
-            }
-        }
-        if (f == null) m.errorFinanzas?.let { Separador(4.dp); Linea("⚠️ $it", T.pequeno, C.naranja, maxLineas = 2) }
+        if (f == null) m.errorFinanzas?.let { Linea("⚠️ $it", T.pequeno, C.naranja, maxLineas = 2) }
         // Cuándo analizó finanzas_app por última vez (noticias, análisis y eventos salen de ahí)
         f?.generado?.let { g ->
             val min = runCatching { (System.currentTimeMillis() - java.time.OffsetDateTime.parse(g).toInstant().toEpochMilli()) / 60_000L }.getOrNull()
-            if (min != null && min > 60) {
-                Separador(4.dp)
-                Linea("🕒 Análisis de finanzas_app de hace " + (if (min < 1440) "${min / 60} h" else "${min / 1440} días") + " (precios en directo)", T.mini, if (min > 360) C.naranja else C.tenue)
-            }
+            if (min != null && min > 90) Linea("🕒 Noticias de hace " + (if (min < 1440) "${min / 60} h" else "${min / 1440} días") + " · precios al momento", T.mini, if (min > 360) C.naranja else C.tenue, maxLineas = 2)
+        }
+    }
+}
+
+/** Título de un apartado dentro de una tarjeta. */
+@Composable
+fun Apartado(texto: String, color: Color = C.suave, arriba: androidx.compose.ui.unit.Dp = 8.dp) {
+    Spacer(Modifier.height(arriba))
+    Text(texto, fontSize = T.mini, color = color, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+    Spacer(Modifier.height(3.dp))
+}
+
+/** Nombre corto y reconocible de una acción a partir de su símbolo. */
+fun nombreAccion(sim: String, e: PanelEstado, m: InfoMercados?): String {
+    val n = com.tabletcontrol.datos.posicionesDe(e.config).firstOrNull { it.simbolo == sim }?.nombre?.takeIf { it.isNotBlank() }
+        ?: m?.finanzas?.analisis?.get(sim)?.nombre
+        ?: m?.finanzas?.valores?.firstOrNull { it.simbolo == sim }?.nombre
+        ?: m?.directo?.get(sim)?.nombre
+        ?: sim
+    return nombreCorto(n)
+}
+
+fun nombreCorto(n: String): String = n
+    .replace(Regex("(?i)[,.]?\\s+(corporation|corp\\.?|incorporated|inc\\.?|holdings?|group|plc|s\\.?a\\.?|n\\.?v\\.?|ag|se|ltd\\.?|co\\.?|class [a-z]|company)\\b\\.?"), "")
+    .replace(Regex("\\s+"), " ").trim().trimEnd(',', '.').ifBlank { n }
+
+@Composable
+private fun BloquePendiente(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime, max: Int = 4) {
+    val lista = pendientes(m.finanzas, ahora.toLocalDate(), max)
+    Apartado("⏰ PENDIENTE", C.amarillo, arriba = 0.dp)
+    if (lista.isEmpty()) { Linea(if (m.finanzas == null) "Sin tu resumen de finanzas no sé qué viene" else "Nada importante a la vista", T.pequeno, C.tenue, maxLineas = 2); return }
+    lista.forEach { p ->
+        val pronto = p.dias != null && p.dias <= 1
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
+            if (p.cuando.isNotBlank()) Text(
+                p.cuando, fontSize = T.mini, color = if (pronto) Color(0xFF1B1300) else C.texto, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 1.dp).background(if (pronto) C.amarillo else C.tarjeta2, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp)
+            ) else Text(p.icono, fontSize = T.pequeno)
+            Spacer(Modifier.width(6.dp))
+            Linea(p.texto, T.pequeno, C.texto, if (pronto) FontWeight.SemiBold else FontWeight.Normal, maxLineas = 3, modifier = Modifier.weight(1f))
         }
     }
 }
 
 @Composable
+private fun BloqueTitulares(e: PanelEstado, m: InfoMercados, max: Int = 5) {
+    val noticias = m.finanzas?.noticias.orEmpty()
+    if (noticias.isEmpty()) return
+    Apartado("📰 TITULARES · toca para ampliar")
+    noticias.take(max).forEach { n ->
+        val efecto = com.tabletcontrol.datos.efectoNoticia(n)
+        val quien = n.valores.firstOrNull()?.let { nombreAccion(it, e, m) } ?: "Mercado"
+        val color = when (efecto) { 1 -> C.verde; -1 -> C.rojo; else -> C.suave }
+        Row(
+            Modifier.fillMaxWidth().clickable { Abierto.noticia = n.id.ifBlank { n.titulo } }.padding(vertical = 3.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Text(when (efecto) { 1 -> "▲"; -1 -> "▼"; else -> "●" }, fontSize = T.pequeno, color = color, fontWeight = FontWeight.Bold, modifier = Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(quien + (if (n.sinConfirmar) " ⚠️" else ""), fontSize = T.pequeno, color = color, fontWeight = FontWeight.Bold, lineHeight = 14.sp)
+                Linea(com.tabletcontrol.datos.queHaPasado(n, listOf(quien)), T.pequeno, C.texto, maxLineas = 2)
+            }
+            Text(when (efecto) { 1 -> "bueno"; -1 -> "malo"; else -> "neutro" }, fontSize = T.mini, color = color, modifier = Modifier.padding(start = 4.dp, top = 1.dp))
+        }
+    }
+}
+
+@Composable
+private fun BloqueCartera(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime, compacto: Boolean = false) {
+    val r = resumenCartera(e.config, m)
+    Apartado("💼 TU CARTERA", C.dinero, arriba = if (compacto) 8.dp else 0.dp)
+    // La frase que lo resume todo
+    if (r.diaEur != null) {
+        val sube = r.diaEur!! >= 0
+        Linea((if (sube) "Hoy ganas " else "Hoy pierdes ") + eur(kotlin.math.abs(r.diaEur!!)) + " (" + signo(r.diaPct) + ")",
+            17.sp, colorCambio(r.diaPct), FontWeight.SemiBold, maxLineas = 2)
+    } else if (r.filas.isNotEmpty()) {
+        val media = r.filas.mapNotNull { it.diaPct }.takeIf { it.isNotEmpty() }?.average()
+        Linea("Tus acciones hoy, de media: " + signo(media), 16.sp, colorCambio(media), FontWeight.SemiBold, maxLineas = 2)
+    }
+    if (r.valorEur != null) {
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Cifra("Vale", eur(r.valorEur), C.texto, Modifier.weight(1f))
+            Cifra("Desde que compraste", eurSigno(r.gananciaEur) + " · " + signo(r.gananciaPct), colorCambio(r.gananciaPct), Modifier.weight(1.6f))
+        }
+    }
+    // Evolución del día de toda la cartera junta (una sola línea)
+    val (serie, enEuros) = com.tabletcontrol.datos.serieCartera(e.config, m)
+    if (serie.size >= 2 && !compacto) {
+        Spacer(Modifier.height(5.dp))
+        Text(if (enEuros) "A lo largo del día (€)" else "A lo largo del día (%)", fontSize = T.mini, color = C.suave)
+        MiniGrafico(serie, colorCambio(serie.last()), Modifier.fillMaxWidth().height(46.dp).padding(top = 2.dp), base = 0.0, relleno = true)
+    }
+    // Cada acción: cómo va hoy y desde que la compraste (sin gráficos)
+    if (r.filas.isNotEmpty()) {
+        Spacer(Modifier.height(5.dp))
+        Row(Modifier.fillMaxWidth()) {
+            Text("ACCIÓN", fontSize = 9.sp, color = C.tenue, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("HOY", fontSize = 9.sp, color = C.tenue, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp))
+            Text("TOTAL", fontSize = 9.sp, color = C.tenue, fontWeight = FontWeight.Bold, modifier = Modifier.width(56.dp))
+        }
+        r.filas.sortedByDescending { it.valorEur ?: 0.0 }.take(if (compacto) 4 else 7).forEach { fl ->
+            Row(Modifier.fillMaxWidth().clickable { Abierto.valor = fl.simbolo }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Linea(nombreCorto(fl.nombre), T.pequeno, C.texto, maxLineas = 2, modifier = Modifier.weight(1f))
+                Text(signo(fl.diaPct).replace(" %", "%"), fontSize = T.pequeno, color = colorCambio(fl.diaPct), fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
+                Text(fl.gananciaPct?.let { signo(it).replace(" %", "%") } ?: "—", fontSize = T.pequeno, color = colorCambio(fl.gananciaPct), modifier = Modifier.width(56.dp))
+            }
+        }
+    }
+    // Fondos (de finanzas_app): cómo van hoy, estimado
+    val fondos = m.finanzas?.fondos.orEmpty()
+    if (fondos.isNotEmpty()) {
+        Spacer(Modifier.height(4.dp))
+        Text("FONDOS (hoy, estimado)", fontSize = 9.sp, color = C.tenue, fontWeight = FontWeight.Bold)
+        fondos.take(if (compacto) 2 else 4).forEach { fo ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Linea(nombreCorto(fo.nombre), T.pequeno, C.texto, maxLineas = 2, modifier = Modifier.weight(1f))
+                Text(signo(fo.cambioPct).replace(" %", "%"), fontSize = T.pequeno, color = colorCambio(fo.cambioPct), fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
+            }
+        }
+    }
+    // Lo ganado vendiendo este año (toca para ver el histórico)
+    if (e.config.operaciones.isNotEmpty()) {
+        val g = com.tabletcontrol.datos.calcularCartera(e.config.operaciones).realizadoEn(ahora.year)
+        Row(Modifier.fillMaxWidth().clickable { Abierto.historial = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("💰 Vendido en ${ahora.year}: ", fontSize = T.pequeno, color = C.suave)
+            Text(eurSigno(g), fontSize = T.pequeno, color = colorCambio(g), fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            Text("histórico ›", fontSize = T.mini, color = C.azul)
+        }
+    }
+    if (r.filas.isEmpty() && fondos.isEmpty()) Linea("Pon tu cartera en el móvil (Mi cartera) para verla aquí", T.pequeno, C.tenue, maxLineas = 2)
+}
+
+@Composable
 private fun Cifra(titulo: String, valor: String, color: Color, modifier: Modifier) {
     Column(modifier.background(color.copy(alpha = 0.12f), RoundedCornerShape(10.dp)).padding(horizontal = 7.dp, vertical = 4.dp)) {
-        Text(titulo, fontSize = 9.sp, color = C.suave, fontWeight = FontWeight.Bold)
-        Text(valor, fontSize = 12.sp, color = color, fontWeight = FontWeight.SemiBold, lineHeight = 14.sp, maxLines = 2)
+        Text(titulo, fontSize = 9.sp, color = C.suave, fontWeight = FontWeight.Bold, lineHeight = 11.sp)
+        Text(valor, fontSize = 13.sp, color = color, fontWeight = FontWeight.SemiBold, lineHeight = 15.sp)
     }
 }
 
 // ---------------------------------------------------------------- Vivienda con mapa (grande)
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
     val v = e.datos.vpo.valor
@@ -232,12 +298,22 @@ fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
         if (v == null) { Vacio("🏠", if (e.datos.vpo.error != null) "Sin datos de VPO ahora" else "Cargando promociones…"); return@Tarjeta }
         val venta = v.puntos.count { MapaVpo.marca(it, v.nuevasPromos) == MapaVpo.Marca.VENTA }
         val obra = v.puntos.count { MapaVpo.marca(it, v.nuevasPromos) == MapaVpo.Marca.OBRAS }
-        // El mapa
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp))) {
+        // Resumen en una frase
+        Linea(
+            when {
+                v.nuevasPromos.isNotEmpty() -> "🆕 ${v.nuevasPromos.size} " + (if (v.nuevasPromos.size == 1) "promoción nueva" else "promociones nuevas") + " esta semana"
+                venta > 0 -> "🔑 $venta a la venta en tu presupuesto"
+                else -> "Nada a la venta ahora en tu presupuesto"
+            }, T.normal, if (v.nuevasPromos.isNotEmpty()) C.rojo else C.texto, FontWeight.SemiBold, maxLineas = 2
+        )
+        Spacer(Modifier.height(5.dp))
+        // El mapa: justo la zona donde hay viviendas (lo demás se corta)
+        val prop = remember(v.puntos, v.nuevasPromos) { MapaVpo.proporcion(v.puntos, v.nuevasPromos) }
+        BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = 300.dp).aspectRatio(1f / prop, matchHeightConstraintsFirst = false).clip(RoundedCornerShape(14.dp))) {
             val ctx = LocalContext.current
             val dens = LocalDensity.current.density.toDouble()
             val wPx = (maxWidth.value * dens).toInt().coerceIn(200, 1100)
-            val hPx = (maxHeight.value * dens).toInt().coerceIn(150, 1100)
+            val hPx = (maxHeight.value * dens).toInt().coerceIn(120, 1100)
             val mapa by produceState<Bitmap?>(null, v.puntos, v.nuevasPromos, wPx, hPx, e.config.casa) {
                 value = withContext(Dispatchers.IO) { runCatching { MapaVpo.dibujar(ctx, v.puntos, e.config.casa, v.nuevasPromos, wPx, hPx, dens) }.getOrNull() }
             }
@@ -248,7 +324,7 @@ fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(6.dp))
         // Leyenda
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (v.nuevasPromos.isNotEmpty()) Pastilla("NEW ${v.nuevasPromos.size}", Color(0xFFE53935), T.mini)
             Pastilla("🔑 $venta a la venta", Color(0xFF43A047), T.mini)
             Pastilla("🏗 $obra en obra", Color(0xFFFB8C00), T.mini)
@@ -256,9 +332,17 @@ fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
         // Noticias de las nuevas
         val noticias = v.noticias.filter { it.nueva }.ifEmpty { v.noticias.take(1) }
         noticias.take(2).forEach { n ->
-            Spacer(Modifier.height(4.dp))
-            Linea((if (n.nueva) "🆕 " else "") + n.titulo, T.pequeno, C.texto, FontWeight.Medium, maxLineas = 2)
-            if (n.resumen.isNotBlank()) Linea(n.resumen, T.mini, C.suave, maxLineas = 2)
+            Spacer(Modifier.height(5.dp))
+            Linea((if (n.nueva) "🆕 " else "") + n.titulo, T.pequeno, C.texto, FontWeight.Medium, maxLineas = 3)
+            if (n.resumen.isNotBlank()) Linea(n.resumen, T.mini, C.suave, maxLineas = 3)
+        }
+        // Las que se pueden pedir ya, más cerca de casa
+        val abiertas = v.cercanas.filter { it.solicitable }.take(3)
+        if (abiertas.isNotEmpty()) {
+            Apartado("🔑 SE PUEDE PEDIR YA", Color(0xFF66BB6A))
+            abiertas.forEach { p ->
+                Linea(p.nombre + " · " + p.zona + (p.desde?.let { " · desde ${(it / 1000).toInt()}k" } ?: ""), T.pequeno, C.texto, maxLineas = 2)
+            }
         }
     }
 }

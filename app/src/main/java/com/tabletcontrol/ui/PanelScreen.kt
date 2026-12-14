@@ -179,7 +179,7 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
 // ---------------------------------------------------------------- Pantalla de día
 
 @Composable
-private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit, onUsarTablet: () -> Unit, casa: com.tabletcontrol.EstadoCasa,
+internal fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit, onUsarTablet: () -> Unit, casa: com.tabletcontrol.EstadoCasa,
                         onAmpliar: (com.tabletcontrol.comun.Modulo) -> Unit = {}) {
     Column(Modifier.fillMaxSize().background(if (BuildConfig.V3) fondoPanel(ahora.hour, e.config.paleta, Tema.claro) else fondoDelDia(ahora.hour)).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Cabecera(e, ahora, ahoraMs, onMenu)
@@ -384,7 +384,7 @@ private fun PantallaNoche(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, o
  * Fondo casi negro para no deslumbrar.
  */
 @Composable
-private fun PantallaNocheV3(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, casa: com.tabletcontrol.EstadoCasa, onSonido: () -> Unit) {
+internal fun PantallaNocheV3(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, casa: com.tabletcontrol.EstadoCasa, onSonido: () -> Unit) {
     Row(Modifier.fillMaxSize().background(Color(0xFF05070A)).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onMenu() }) }) {
@@ -400,8 +400,8 @@ private fun PantallaNocheV3(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long,
             TarjetaRopaManana(e, ahora, Modifier.weight(1f))
             Text("La pantalla se apaga a las ${horaTexto(e.config.horaDormirMin)}", fontSize = 12.sp, color = C.tenue)
         }
-        Box(Modifier.weight(1.05f).fillMaxHeight()) { TarjetaMercadoGrande(e, ahora, Modifier.fillMaxSize()) }
-        Box(Modifier.weight(1.05f).fillMaxHeight()) { TarjetaVpoMapa(e, Modifier.fillMaxSize()) }
+        Box(Modifier.weight(1.5f).fillMaxHeight()) { TarjetaMercadoGrande(e, ahora, Modifier.fillMaxSize()) }
+        Box(Modifier.weight(0.9f).fillMaxHeight()) { TarjetaVpoMapa(e, Modifier.fillMaxSize()) }
     }
 }
 

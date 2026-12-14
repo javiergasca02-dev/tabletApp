@@ -66,8 +66,8 @@ private fun Marco(titulo: String, sub: String, onCerrar: () -> Unit, contenido: 
         Column(Modifier.fillMaxSize().background(C.fondo, RoundedCornerShape(26.dp)).clickable(enabled = false) {}.padding(horizontal = 22.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(titulo, fontSize = 26.sp, color = C.texto, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    if (sub.isNotBlank()) Text(sub, fontSize = 15.sp, color = C.suave, maxLines = 1)
+                    Text(titulo, fontSize = 26.sp, color = C.texto, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                    if (sub.isNotBlank()) Text(sub, fontSize = 15.sp, color = C.suave, maxLines = 2)
                 }
                 Box(Modifier.size(46.dp).background(C.tarjeta2, CircleShape).clickable { onCerrar() }, contentAlignment = Alignment.Center) {
                     Text("✕", fontSize = 20.sp, color = C.texto)

@@ -43,14 +43,40 @@ object MapaVpo {
         return (1.0 - ln(tan(r) + 1.0 / cos(r)) / PI) / 2.0 * TESELA * (1 shl z)
     }
 
+    /**
+     * Los puntos que marcan el encuadre: las que se pueden comprar (nuevas, a la venta y en obra),
+     * sin las que quedan muy lejos del resto (así el mapa no se hace enorme por una sola promoción).
+     */
+    fun encuadre(proms: List<PuntoVpo>, nuevas: Set<String>): List<PuntoVpo> {
+        val utiles = proms.filter { marca(it, nuevas) in setOf(Marca.NUEVA, Marca.VENTA, Marca.OBRAS) }.ifEmpty { proms }
+        if (utiles.size < 4) return utiles
+        val mLat = utiles.map { it.lat }.sorted()[utiles.size / 2]
+        val mLon = utiles.map { it.lon }.sorted()[utiles.size / 2]
+        fun d(p: PuntoVpo) = Math.hypot(p.lat - mLat, (p.lon - mLon) * 0.77)
+        val mediana = utiles.map { d(it) }.sorted()[utiles.size / 2].coerceAtLeast(0.01)
+        return utiles.filter { d(it) <= mediana * 3.2 || marca(it, nuevas) == Marca.NUEVA }.ifEmpty { utiles }
+    }
+
+    /** Alto/ancho que le va al mapa para que enseñe justo la zona con viviendas (entre 0,45 y 1,2). */
+    fun proporcion(proms: List<PuntoVpo>, nuevas: Set<String>): Float {
+        val e = encuadre(proms, nuevas)
+        if (e.size < 2) return 0.7f
+        val dx = pxX(e.maxOf { it.lon }, 10) - pxX(e.minOf { it.lon }, 10)
+        val dy = pxY(e.minOf { it.lat }, 10) - pxY(e.maxOf { it.lat }, 10)
+        if (dx <= 0) return 1.2f
+        // Con margen para las etiquetas
+        return ((dy + 0.12 * dx + 30) / (dx * 1.12 + 30)).toFloat().coerceIn(0.45f, 1.2f)
+    }
+
     /** Dibuja el mapa en un bitmap de [ancho]×[alto] px ([k] = px por dp). Se llama fuera del hilo principal. */
     fun dibujar(context: Context, proms: List<PuntoVpo>, casa: Lugar, nuevas: Set<String>, ancho: Int, alto: Int, k: Double): Bitmap {
         fun dp(v: Double) = (v * k).toFloat()
         val margen = dp(26.0)
         val utilAncho = ancho - 2 * margen
         val utilAlto = alto - 2 * margen
-        val lats = proms.map { it.lat }.ifEmpty { listOf(casa.lat) }
-        val lons = proms.map { it.lon }.ifEmpty { listOf(casa.lon) }
+        val marco = encuadre(proms, nuevas)
+        val lats = marco.map { it.lat }.ifEmpty { listOf(casa.lat) }
+        val lons = marco.map { it.lon }.ifEmpty { listOf(casa.lon) }
         val minLat = lats.min(); val maxLat = lats.max(); val minLon = lons.min(); val maxLon = lons.max()
         val dx0 = pxX(maxLon, 0) - pxX(minLon, 0)
         val dy0 = pxY(minLat, 0) - pxY(maxLat, 0)
