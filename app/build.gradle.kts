@@ -68,7 +68,7 @@ android {
             buildConfigField("boolean", "V2", "true")
             buildConfigField("boolean", "V3", "true")
             buildConfigField("int", "PUERTO", "8768")
-            camposFirebase("com.tabletcontrol.dev")
+            camposFirebase("com.tabletcontrol.v3") // usa el registro de Firebase de v3 (mismo proyecto)
             camposPersonales(true)
             resValue("string", "app_name", "Panel dev")
         }

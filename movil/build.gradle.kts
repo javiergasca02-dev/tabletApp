@@ -31,7 +31,7 @@ android {
             dimension = "edicion"
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            camposFirebase("com.tabletcontrol.movil.dev")
+            camposFirebase("com.tabletcontrol.movil") // mismo registro de Firebase que el móvil normal
             camposPersonales(true)
         }
     }
