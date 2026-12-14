@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 2026-12-14 (21:45) · v3: más app (tarde-noche, ampliar, animaciones, QR, personas, temas)
+- **Tarde-noche**: desde las 19 h «Cuándo salir» pasa a ser **«Mañana»** (tiempo, ropa, hora de salida, primer evento, recordatorios).
+- **Tocar una tarjeta la abre a pantalla completa**: tiempo (24 h con curva y 7 días), agenda (hoy, mañana, semana,
+  exámenes), mercados (índices con gráfico, fondos con el porqué, tus acciones), vivienda (todas las cercanas y
+  novedades), aire (polen con barras). Se cierra con ✕, tocando fuera o sola al minuto.
+- **Animaciones**: los números del reloj se deslizan, el icono del tiempo flota y las tarjetas entran una tras otra.
+- **QR para emparejar**: menú del panel → «Conectar un móvil (código QR)» (sale solo si la tablet está sin configurar);
+  en el móvil, Configuración → Conexión → **Escanear QR**.
+- **Personas de casa** (móvil → Configuración → Personal): nombre, icono y color; cada móvil dice «soy yo»;
+  las notas salen firmadas con el color de quien las escribe y pueden ser «para» alguien.
+- **Varios móviles**: al abrir la app en casa, si la tablet tiene ajustes más nuevos los coge; por la nube, los
+  cambios de otro móvil llegan solos.
+- **Tema y colores** (móvil → Configuración → Tarjetas del panel): automático (claro de 8 a 20 h) / claro / oscuro,
+  y fondo según la hora, mar, bosque, lavanda o fuego.
+- Nuevas dependencias: `com.google.zxing:core` (tablet) y `com.journeyapps:zxing-android-embedded` (móvil).
+- Archivos: `app/.../ui/Vistas.kt` (nuevo), `ui/TarjetasCasa.kt`, `ui/PanelScreen.kt`, `ui/Componentes.kt` (Tema);
+  `comun/.../Config.kt` (Persona, Nota.para, tema, paleta); móvil `Conexion.kt`, `MainActivity.kt`, `ui/Ajustes.kt`, `ui/Casa.kt`.
+
 ## 2026-12-14 (21:00) · Panel con más color y con aspecto de app
 - **Colores**: el fondo cambia con la hora (amanecer, mañana, tarde, atardecer, noche); cada tarjeta lleva un
   degradado de su color, un icono en un cuadrado de color y el título más grande; el recuadro del tiempo es
