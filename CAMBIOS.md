@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## 2026-12-14 (00:15) · Seguimiento de la cartera (compras, ventas, ganado e histórico)
+- Móvil → **Mi cartera** (desde Hoy → tarjeta de finanzas o Configuración → Finanzas): apuntas **compras** y
+  **ventas** (fecha, acciones, importe total en €, nota). Las ventas se restan de las compras más antiguas
+  primero (FIFO, como Hacienda) y al apuntarlas te dice **cuánto ganas o pierdes**.
+- Pestañas: Posiciones (coste, valor, ganancia sin vender), **Ventas e histórico** (lo ganado por año, gráfico
+  acumulado y cada venta), Operaciones (tocar para editar o borrar). La cartera antigua se pasa a operaciones con un botón.
+- Tablet: en la tarjeta del mercado, «💰 Ganado vendiendo en 2026» → toca para ver el **histórico** a pantalla completa.
+- Todo se queda en el móvil y la tablet (wifi); no sube a la nube.
+- Archivos: `comun/.../datos/Cartera.kt` (nuevo: calcularCartera, VentaRealizada, posicionesDe), `comun/Config.kt`
+  (Operacion), `datos/Mercados.kt`; móvil `ui/Cartera.kt` (nuevo), `ui/Ajustes.kt`, `ui/Hoy.kt`, `MainActivity.kt`;
+  tablet `ui/Grandes.kt`, `ui/Detalle.kt` (VistaHistorial), `ui/PanelScreen.kt`, `PanelServicio.kt`.
+
 ## 2026-12-14 (23:30) · Mercado completo en la tablet
 - **Tu cartera**: en el móvil (Configuración → Finanzas → «Tu cartera») pones acciones y lo invertido en €.
   Solo viaja por la wifi de casa: nunca se sube a la nube ni a GitHub.
