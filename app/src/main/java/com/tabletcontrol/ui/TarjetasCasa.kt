@@ -68,19 +68,20 @@ private val COLORES_NOTA = listOf(Color(0xFFFFE082), Color(0xFFA5D6A7), Color(0x
 @Composable
 fun RejillaModulos(e: PanelEstado, casa: EstadoCasa, ahora: LocalDateTime, modifier: Modifier = Modifier, onAmpliar: (Modulo) -> Unit = {}) {
     val ids = e.config.modulos.mapNotNull { Modulo.de(it) }.distinct().ifEmpty { Modulo.POR_DEFECTO }.take(6)
-    val columnas = ids.chunked(2)
-    // Desde las 19 h, «Cuándo salir» pasa a ser «Mañana»
-    val tarde = ahora.hour >= 19
+    // Con 3 o menos, cada tarjeta ocupa una columna entera y se ve en grande
+    val grande = ids.size <= 3
+    val columnas = if (grande) ids.map { listOf(it) } else ids.chunked(2)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         columnas.forEachIndexed { c, col ->
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // En grande, el mercado y la vivienda algo más anchos que la ropa
+            val ancho = if (grande) (if (col.first() == Modulo.ROPA) 0.9f else 1.05f) else 1f
+            Column(Modifier.weight(ancho), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 col.forEachIndexed { i, m ->
                     // La primera de cada columna algo más alta; las tarjetas entran una tras otra
                     val peso = if (col.size == 1) 1f else if (i == 0) 1.15f else 0.85f
                     Aparecer((c * 2 + i) * 90, Modifier.weight(peso)) {
                         Box(Modifier.fillMaxSize().clickable { Casa.tocar(); onAmpliar(m) }) {
-                            if (tarde && m == Modulo.SALIDA) TarjetaManana(e, ahora, Modifier.fillMaxSize())
-                            else TarjetaModulo(m, e, casa, ahora, Modifier.fillMaxSize())
+                            TarjetaModulo(m, e, casa, ahora, Modifier.fillMaxSize(), grande)
                         }
                     }
                 }
@@ -90,15 +91,15 @@ fun RejillaModulos(e: PanelEstado, casa: EstadoCasa, ahora: LocalDateTime, modif
 }
 
 @Composable
-fun TarjetaModulo(m: Modulo, e: PanelEstado, casa: EstadoCasa, ahora: LocalDateTime, modifier: Modifier = Modifier) {
+fun TarjetaModulo(m: Modulo, e: PanelEstado, casa: EstadoCasa, ahora: LocalDateTime, modifier: Modifier = Modifier, grande: Boolean = false) {
     when (m) {
-        Modulo.ROPA -> TarjetaRopa(e, ahora, modifier)
+        Modulo.ROPA -> if (grande) TarjetaRopaGrande(e, ahora, modifier) else TarjetaRopa(e, ahora, modifier)
         Modulo.SALIDA -> TarjetaSalida(e, ahora, modifier)
         Modulo.AGENDA -> TarjetaAgenda(e, ahora, modifier)
         Modulo.COSAS -> TarjetaCosas(e, ahora, modifier)
-        Modulo.FINANZAS -> TarjetaFinanzas(e, ahora, modifier)
+        Modulo.FINANZAS -> if (grande) TarjetaMercadoGrande(e, ahora, modifier) else TarjetaFinanzas(e, ahora, modifier)
         Modulo.ENTORNO -> TarjetaAire(e, modifier)
-        Modulo.VIVIENDA -> TarjetaVivienda(e, modifier)
+        Modulo.VIVIENDA -> if (grande) TarjetaVpoMapa(e, modifier) else TarjetaVivienda(e, modifier)
         Modulo.NOTAS -> TarjetaNotas(e, casa, modifier)
         Modulo.COMPRA -> TarjetaCompra(e, casa, modifier)
         Modulo.TEMPORIZADOR -> TarjetaTemporizador(casa, modifier)

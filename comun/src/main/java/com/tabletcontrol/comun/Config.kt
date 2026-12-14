@@ -145,10 +145,14 @@ enum class Modulo(val id: String, val titulo: String, val emoji: String, val des
 
     companion object {
         /** Columnas: [ropa, salida] [mercados, vivienda] [notas, aire]. La agenda va en una barra fina arriba. */
-        val POR_DEFECTO = listOf(ROPA, SALIDA, FINANZAS, VIVIENDA, NOTAS, ENTORNO)
+        /** Tres grandes: qué ponerte, el mercado y la vivienda (con mapa). Arriba, la hora y las citas. */
+        val POR_DEFECTO = listOf(ROPA, FINANZAS, VIVIENDA)
+        private val ANTERIOR = listOf("ropa", "salida", "finanzas", "vivienda", "notas", "entorno")
         /** Lo que venía por defecto antes (para pasar a lo nuevo a quien no lo cambió). */
         val ANTIGUO = listOf("ropa", "salida", "agenda", "notas", "finanzas", "compra")
         fun de(id: String) = entries.firstOrNull { it.id == id }
+        /** Listas que venían por defecto antes: quien no las cambió pasa a las de ahora. */
+        fun esAntiguo(l: List<String>) = l == ANTIGUO || l == ANTERIOR
     }
 }
 
@@ -312,7 +316,7 @@ data class ConfigPanel(
                 modoNoche = o.optBoolean("modoNoche", d.modoNoche),
                 horaDormirMin = o.optInt("horaDormirMin", d.horaDormirMin),
                 modulos = o.optJSONArray("modulos")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { Modulo.de(it) != null } }
-                    ?.takeIf { it.isNotEmpty() && it != Modulo.ANTIGUO } ?: d.modulos,
+                    ?.takeIf { it.isNotEmpty() && !Modulo.esAntiguo(it) } ?: d.modulos,
                 notas = o.optJSONArray("notas").objetos().map { Nota.fromJson(it) },
                 compra = o.optJSONArray("compra").objetos().map { ItemCompra.fromJson(it) },
                 marcoTrasMin = o.optInt("marcoTrasMin", d.marcoTrasMin),

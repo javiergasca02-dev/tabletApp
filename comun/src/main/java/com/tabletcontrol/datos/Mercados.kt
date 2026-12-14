@@ -70,6 +70,9 @@ data class FondoHoy(
     val vigilar: List<String>
 )
 
+/** Noticia importante de tu resumen de finanzas_app (impacto alto o medio). */
+data class NoticiaMercado(val titulo: String, val valores: List<String>, val impacto: String, val sinConfirmar: Boolean, val publicada: String)
+
 data class ResumenFinanzas(
     val titular: String,
     val mercado: String,
@@ -80,7 +83,8 @@ data class ResumenFinanzas(
     val valores: List<Valor>,
     /** Fecha del resumen matinal (yyyy-MM-dd): solo vale si es de hoy. */
     val fecha: String,
-    val generado: String
+    val generado: String,
+    val noticias: List<NoticiaMercado> = emptyList()
 )
 
 data class InfoMercados(
@@ -88,7 +92,9 @@ data class InfoMercados(
     val finanzas: ResumenFinanzas?,
     val errorFinanzas: String?,
     /** Tus valores en directo (Yahoo) durante la sesión, si hay clave de finanzas. */
-    val directo: Map<String, Indice> = emptyMap()
+    val directo: Map<String, Indice> = emptyMap(),
+    /** NVIDIA en la última semana (cada 30 min). */
+    val nvdaSemana: Indice? = null
 )
 
 private val INDICES = listOf(
@@ -104,12 +110,12 @@ private val INDICES = listOf(
 private const val UA_NAVEGADOR =
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
 
-private fun indice(sim: String, nombre: String): Indice? {
+private fun indice(sim: String, nombre: String, rango: String = "1d", intervalo: String = "5m"): Indice? {
     val s = URLEncoder.encode(sim, "UTF-8")
     for (host in listOf("query1", "query2")) {
         val txt = runCatching {
             Http.get(
-                "https://$host.finance.yahoo.com/v8/finance/chart/$s?range=1d&interval=5m",
+                "https://$host.finance.yahoo.com/v8/finance/chart/$s?range=$rango&interval=$intervalo",
                 15_000, mapOf("User-Agent" to UA_NAVEGADOR, "Accept" to "application/json")
             )
         }.getOrNull() ?: continue
@@ -213,7 +219,22 @@ private fun finanzas(cfg: ConfigPanel): ResumenFinanzas {
         fondos = fondos,
         valores = valores,
         fecha = m?.optString("date").orEmpty(),
-        generado = o.optString("generated_at")
+        generado = o.optString("generated_at"),
+        noticias = o.optJSONArray("news")?.let { a ->
+            (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+                .filter { it.optString("impact") in setOf("alto", "medio") }
+                .sortedWith(compareBy<JSONObject> { if (it.optString("impact") == "alto") 0 else 1 }.thenByDescending { it.optString("published") })
+                .take(6)
+                .map { n ->
+                    NoticiaMercado(
+                        (n.optString("summary_es").takeIf { it.isNotBlank() && it != "null" } ?: n.optString("title")).take(160),
+                        n.optJSONArray("tickers")?.let { t -> (0 until t.length()).map { t.optString(it) } }.orEmpty(),
+                        n.optString("impact"),
+                        n.optString("warning_es").let { it.isNotBlank() && it != "null" },
+                        n.optString("published")
+                    )
+                }
+        }.orEmpty()
     )
 }
 
@@ -253,10 +274,10 @@ suspend fun cargarMercados(cfg: ConfigPanel): InfoMercados = withContext(Dispatc
     } catch (e: Exception) {
         error = "Tu resumen de finanzas no está disponible ahora"; null
     }
-    // Durante la sesión, tus valores en directo (máximo 8 para no tardar)
-    val directo = if (fin != null && momentoMercado() == Momento.SESION)
-        fin.valores.take(8).mapNotNull { v -> runCatching { indice(v.simbolo, v.nombre) }.getOrNull()?.let { v.simbolo to it } }.toMap()
-    else emptyMap()
+    // Tus valores a lo largo del día (la sesión de hoy, o la última si está cerrado), máximo 8 para no tardar
+    val directo = fin?.valores?.take(8)?.mapNotNull { v -> runCatching { indice(v.simbolo, v.nombre) }.getOrNull()?.let { v.simbolo to it } }?.toMap()
+        ?: emptyMap()
+    val nvda = runCatching { indice("NVDA", "NVIDIA", "5d", "30m") }.getOrNull()
     if (indices.isEmpty() && fin == null) error("Sin datos de mercados")
-    InfoMercados(indices, fin, error, directo)
+    InfoMercados(indices, fin, error, directo, nvda)
 }

@@ -230,7 +230,7 @@ fun PantallaModulos(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier: 
                 }
             }
         }
-        SectionCard(subtitle = "El panel enseña 6 tarjetas: 3 columnas de 2, de izquierda a derecha. Ordénalas con las flechas.") {
+        SectionCard(subtitle = "Con 3 tarjetas o menos, cada una ocupa una columna entera y se ve en grande (lo normal: qué ponerte, mercado y vivienda con mapa). Con más, 3 columnas de 2. Ordénalas con las flechas.") {
             Hint("Solo para el «Panel de casa» (v3). La v1 y la v2 tienen su diseño fijo.")
         }
         activos.forEachIndexed { i, m ->
@@ -241,7 +241,7 @@ fun PantallaModulos(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier: 
                     Column(Modifier.weight(1f)) {
                         Text((if (i < 6) "${i + 1}. " else "") + m.titulo, style = MaterialTheme.typography.titleMedium,
                             color = if (i < 6) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Hint(if (i < 6) "Columna ${i / 2 + 1}, ${if (i % 2 == 0) "arriba" else "abajo"}" else "No cabe: sube otra para verla")
+                        Hint(when { activos.size <= 3 -> "Columna ${i + 1}, en grande"; i < 6 -> "Columna ${i / 2 + 1}, ${if (i % 2 == 0) "arriba" else "abajo"}"; else -> "No cabe: sube otra para verla" })
                     }
                     TextButton(enabled = i > 0, onClick = { poner(activos.toMutableList().apply { add(i - 1, removeAt(i)) }) }) { Text("▲") }
                     TextButton(enabled = i < activos.size - 1, onClick = { poner(activos.toMutableList().apply { add(i + 1, removeAt(i)) }) }) { Text("▼") }

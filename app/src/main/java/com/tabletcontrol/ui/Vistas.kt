@@ -148,50 +148,6 @@ fun Aparecer(retrasoMs: Int, modifier: Modifier = Modifier, contenido: @Composab
     Box(modifier.graphicsLayer { alpha = p.value; scaleX = 0.96f + 0.04f * p.value; scaleY = 0.96f + 0.04f * p.value }) { contenido() }
 }
 
-// ---------------------------------------------------------------- Tarde-noche: "Mañana"
-
-/** Desde las 19 h la tarjeta de salida se convierte en "Mañana": tiempo, ropa, salida y primer evento. */
-@Composable
-fun TarjetaManana(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modifier) {
-    val manana = ahora.toLocalDate().plusDays(1)
-    val t = e.datos.tiempo.valor
-    Tarjeta("Mañana, " + manana.format(DateTimeFormatter.ofPattern("EEEE d", ES)), "🌙", C.agenda, modifier) {
-        val dia = t?.casa?.dia(manana)
-        if (dia != null) Row(verticalAlignment = Alignment.CenterVertically) {
-            EmojiFlotante(emojiTiempo(dia.codigo), 34.sp)
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Linea("${grados(dia.min)} / ${grados(dia.max)}", 22.sp, C.texto, FontWeight.SemiBold)
-                Linea(textoTiempo(dia.codigo) + if (dia.lluvia >= 30) " · lluvia ${dia.lluvia} %" else "", T.pequeno, C.suave)
-            }
-        }
-        val plan = t?.let { planRopa(e.config, it, manana.atTime(6, 0)) }
-        if (plan != null) {
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                (plan.prendas.take(4) + plan.extras).forEach { IconoPrenda(it.icono, Color(it.color), 30.dp) }
-                Spacer(Modifier.width(6.dp))
-                Linea(plan.resumen, T.pequeno, C.texto, maxLineas = 2)
-            }
-        }
-        e.datos.rutas.valor?.values?.filter { it.salida?.toLocalDate() == manana }?.minByOrNull { it.salida!! }?.let { r ->
-            val destino = e.config.destinos.firstOrNull { it.id == r.destinoId }
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Pastilla("Sal a las ${r.salida!!.format(HM)}", C.salida)
-                Spacer(Modifier.width(6.dp))
-                Linea((destino?.nombre ?: "") + " · ${r.minutos} min", T.pequeno, C.suave)
-            }
-        }
-        e.datos.agenda.valor?.manana?.firstOrNull()?.let { ev ->
-            Spacer(Modifier.height(4.dp))
-            FilaPunto(Color(ev.color or 0xFF000000.toInt()), (if (ev.todoElDia) "" else ev.inicio.format(HM) + " ") + ev.titulo, T.pequeno)
-        }
-        val ms = manana.toString()
-        e.config.recordatorios.filter { it.dia == ms }.take(2).forEach { Linea("📌 ${it.texto}", T.pequeno, C.amarillo) }
-    }
-}
-
 // ---------------------------------------------------------------- Tarjeta a pantalla completa
 
 @Composable
