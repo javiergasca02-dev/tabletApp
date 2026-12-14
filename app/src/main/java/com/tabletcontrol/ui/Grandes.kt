@@ -73,9 +73,7 @@ fun TarjetaRopaGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier =
     Tarjeta(if (plan?.paraCuando == "Mañana") "Qué ponerte mañana" else "Qué ponerte hoy", "👕", C.ropa, modifier) {
         if (t == null || plan == null) { Vacio("☁️", if (s.error != null) "No se pudo cargar el tiempo" else "Cargando el tiempo…"); return@Tarjeta }
         // Las prendas, grandes
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            (plan.prendas + plan.extras).forEach { p -> IconoPrenda(p.icono, Color(p.color), 74.dp) }
-        }
+        FilaPrendas(plan.prendas + plan.extras, 78.dp)
         Spacer(Modifier.height(8.dp))
         Linea(plan.resumen, 21.sp, C.texto, FontWeight.SemiBold, maxLineas = 3)
         plan.consejo?.let { Spacer(Modifier.height(4.dp)); Linea("💡 $it", T.normal, C.amarillo, maxLineas = 3) }
@@ -105,6 +103,18 @@ fun TarjetaRopaGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier =
                     Text("${grados(d.min)}/${grados(d.max)}", fontSize = 13.sp, color = C.texto)
                 }
             }
+        }
+    }
+}
+
+/** Las prendas en fila, todo lo grandes que quepan (hasta [max]). */
+@Composable
+fun FilaPrendas(prendas: List<com.tabletcontrol.datos.Prenda>, max: androidx.compose.ui.unit.Dp) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val n = prendas.size.coerceAtLeast(1)
+        val tam = minOf(max, (maxWidth - 6.dp * (n - 1)) / n)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            prendas.forEach { p -> IconoPrenda(p.icono, Color(p.color), tam) }
         }
     }
 }
@@ -167,7 +177,26 @@ fun nombreAccion(sim: String, e: PanelEstado, m: InfoMercados?): String {
     return nombreCorto(n)
 }
 
-fun nombreCorto(n: String): String = n
+/** Nombres por los que se conoce a las empresas más habituales (en vez del nombre legal largo). */
+private val CONOCIDOS = mapOf(
+    "industria de diseño textil" to "Inditex", "banco santander" to "Santander", "banco bilbao vizcaya argentaria" to "BBVA",
+    "alphabet" to "Google", "meta platforms" to "Meta", "taiwan semiconductor manufacturing" to "TSMC",
+    "international business machines" to "IBM", "advanced micro devices" to "AMD", "berkshire hathaway" to "Berkshire",
+    "iberdrola" to "Iberdrola", "telefónica" to "Telefónica", "repsol" to "Repsol", "amadeus it" to "Amadeus"
+)
+
+fun nombreCorto(n: String): String {
+    val base = nombreLimpio(n)
+    return CONOCIDOS.entries.firstOrNull { base.lowercase().startsWith(it.key) }?.value ?: base
+}
+
+/** Nombre de un fondo sin la coletilla (Index Fund EUR Acc, AE-C…). */
+fun nombreFondo(n: String): String = n
+    .replace(Regex("(?i)\\b(index|fund|fondo|fi|eur|usd|acc|dist|inc|hedged|class|clase|ucits|etf)\\b\\.?"), "")
+    .replace(Regex("\\b[A-Z]{1,2}-?[A-Z]?\\b$"), "")
+    .replace(Regex("\\s+"), " ").trim().trimEnd('-', ',', '.').ifBlank { n }
+
+private fun nombreLimpio(n: String): String = n
     .replace(Regex("(?i)[,.]?\\s+(corporation|corp\\.?|incorporated|inc\\.?|holdings?|group|plc|s\\.?a\\.?|n\\.?v\\.?|ag|se|ltd\\.?|co\\.?|class [a-z]|company)\\b\\.?"), "")
     .replace(Regex("\\s+"), " ").trim().trimEnd(',', '.').ifBlank { n }
 
@@ -219,7 +248,8 @@ private fun BloqueCartera(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime,
     // La frase que lo resume todo
     if (r.diaEur != null) {
         val sube = r.diaEur!! >= 0
-        Linea((if (sube) "Hoy ganas " else "Hoy pierdes ") + eur(kotlin.math.abs(r.diaEur!!)) + " (" + signo(r.diaPct) + ")",
+        val cerrado = momentoMercado(ahora) != Momento.SESION
+        Linea((if (sube) (if (cerrado) "Hoy has ganado " else "Hoy ganas ") else (if (cerrado) "Hoy has perdido " else "Hoy pierdes ")) + eur(kotlin.math.abs(r.diaEur!!)) + " (" + signo(r.diaPct) + ")",
             17.sp, colorCambio(r.diaPct), FontWeight.SemiBold, maxLineas = 2)
     } else if (r.filas.isNotEmpty()) {
         val media = r.filas.mapNotNull { it.diaPct }.takeIf { it.isNotEmpty() }?.average()
@@ -262,7 +292,7 @@ private fun BloqueCartera(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime,
         Text("FONDOS (hoy, estimado)", fontSize = 9.sp, color = C.tenue, fontWeight = FontWeight.Bold)
         fondos.take(if (compacto) 2 else 4).forEach { fo ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Linea(nombreCorto(fo.nombre), T.pequeno, C.texto, maxLineas = 2, modifier = Modifier.weight(1f))
+                Linea(nombreFondo(fo.nombre), T.pequeno, C.texto, maxLineas = 2, modifier = Modifier.weight(1f))
                 Text(signo(fo.cambioPct).replace(" %", "%"), fontSize = T.pequeno, color = colorCambio(fo.cambioPct), fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
             }
         }
@@ -302,7 +332,7 @@ fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
         Linea(
             when {
                 v.nuevasPromos.isNotEmpty() -> "🆕 ${v.nuevasPromos.size} " + (if (v.nuevasPromos.size == 1) "promoción nueva" else "promociones nuevas") + " esta semana"
-                venta > 0 -> "🔑 $venta a la venta en tu presupuesto"
+                venta > 0 -> "Nada nuevo esta semana"
                 else -> "Nada a la venta ahora en tu presupuesto"
             }, T.normal, if (v.nuevasPromos.isNotEmpty()) C.rojo else C.texto, FontWeight.SemiBold, maxLineas = 2
         )
@@ -341,7 +371,10 @@ fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
         if (abiertas.isNotEmpty()) {
             Apartado("🔑 SE PUEDE PEDIR YA", Color(0xFF66BB6A))
             abiertas.forEach { p ->
-                Linea(p.nombre + " · " + p.zona + (p.desde?.let { " · desde ${(it / 1000).toInt()}k" } ?: ""), T.pequeno, C.texto, maxLineas = 2)
+                Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+                    Linea(p.nombre.substringBefore(" (").trim(), T.pequeno, C.texto, maxLineas = 2, modifier = Modifier.weight(1f))
+                    p.desde?.let { Text("${(it / 1000).toInt()}k €", fontSize = T.pequeno, color = C.verde, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp)) }
+                }
             }
         }
     }
@@ -376,11 +409,7 @@ fun TarjetaRopaManana(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier =
             Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, C.ropa.copy(alpha = 0.12f))), RoundedCornerShape(18.dp)).padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
         ) {
-            (plan.prendas + plan.extras).forEach { p ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconoPrenda(p.icono, Color(p.color), 70.dp)
-                }
-            }
+            FilaPrendas(plan.prendas + plan.extras, 78.dp)
         }
         Spacer(Modifier.height(8.dp))
         Linea(plan.resumen, 20.sp, C.texto, FontWeight.SemiBold, maxLineas = 3)
@@ -388,5 +417,26 @@ fun TarjetaRopaManana(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier =
         Spacer(Modifier.height(4.dp))
         plan.tramos.forEach { FilaPunto(C.ropa, it.texto(e.config.umbralLluvia), T.normal, maxLineas = 2) }
         plan.notas.forEach { FilaPunto(C.amarillo, it, T.pequeno, maxLineas = 2) }
+        Spacer(Modifier.weight(1f))
+        // Mañana por horas, de 8 a 20 h
+        val horas = t.casa.horas.filter { it.t.toLocalDate() == manana && it.t.hour in 8..20 && it.t.hour % 2 == 0 }
+        if (horas.isNotEmpty()) {
+            Separador(6.dp)
+            Row(Modifier.fillMaxWidth().background(C.ropa.copy(alpha = 0.12f), RoundedCornerShape(14.dp)).padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                horas.forEach { x ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("${x.t.hour}h", fontSize = T.pequeno, color = C.suave)
+                        Text(emojiTiempo(x.codigo, esDeNoche(t.casa, x.t)), fontSize = 20.sp)
+                        Text(grados(x.temp), fontSize = 14.sp, color = C.texto, fontWeight = FontWeight.Medium)
+                        Text(if (x.lluvia >= 30) "${x.lluvia}%" else " ", fontSize = 10.sp, color = C.azul)
+                    }
+                }
+            }
+        }
+        // Lo primero que tienes mañana
+        e.datos.agenda.valor?.manana?.firstOrNull()?.let { ev ->
+            Separador(6.dp)
+            Linea("📅 Mañana: " + (if (ev.todoElDia) "" else ev.inicio.format(DateTimeFormatter.ofPattern("HH:mm")) + " ") + ev.titulo, T.normal, C.texto, FontWeight.Medium, maxLineas = 2)
+        }
     }
 }

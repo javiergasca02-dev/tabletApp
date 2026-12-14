@@ -490,12 +490,15 @@ fun queHaPasado(n: NoticiaMercado, nombres: List<String> = emptyList(), max: Int
     if (n.corto.isNotBlank()) return n.corto.trim().trimEnd('.')
     var t = n.titulo.trim()
     // Primera frase o primera parte
-    t = t.split(Regex("[.;:(]|, | — | - ")).firstOrNull { it.isNotBlank() }?.trim() ?: t
     // Fuera el nombre de la empresa y el ticker, que ya se ven al lado
-    val quitar = (nombres + n.valores).flatMap { listOf(it) + it.split(" ").filter { w -> w.length > 3 } }.filter { it.length >= 2 }
-    var palabras = t.split(Regex("\\s+")).filter { it.isNotBlank() }
-    palabras = palabras.filterNot { w -> val l = w.trim(',', '\'', '"', '«', '»').lowercase(); quitar.any { it.lowercase() == l || it.lowercase().startsWith(l) && l.length > 3 } }
-    while (palabras.isNotEmpty() && palabras.first().lowercase() in VACIAS) palabras = palabras.drop(1)
+    val quitar = (nombres + n.valores + n.valores.map { it.substringBefore('.') }).flatMap { listOf(it) + it.split(" ").filter { w -> w.length > 3 } }.filter { it.length >= 2 }
+    fun limpia(frase: String) = frase.split(Regex("\\s+")).filter { it.isNotBlank() }
+        .filterNot { w -> val l = w.trim(',', '\'', '"', '«', '»').lowercase(); quitar.any { it.lowercase() == l || it.lowercase().startsWith(l) && l.length > 3 } }
+    // La primera parte con algo de contenido (si la primera es solo «Inditex:», la siguiente)
+    val partes = t.split(Regex("[.;:(]|, | — | - ")).map { it.trim() }.filter { it.isNotBlank() }
+    var palabras = partes.map { limpia(it) }.firstOrNull { it.size >= 2 } ?: limpia(t)
+    val relleno = VACIAS + setOf("rumores", "según", "fuentes")
+    while (palabras.size > 2 && palabras.first().lowercase() in relleno) palabras = palabras.drop(1)
     var r = palabras.take(max)
     while (r.size > 1 && r.last().lowercase().trim(',') in VACIAS) r = r.dropLast(1)
     return r.joinToString(" ").trim(',', ' ').replaceFirstChar { it.uppercase() }
