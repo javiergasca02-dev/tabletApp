@@ -422,7 +422,7 @@ fun PantallaV2(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier: Modif
     val alm = remember { AlmacenMovil(ctx) }
     Column(modifier.verticalScroll(rememberScrollState()).then(PADDING)) {
         SectionCard(subtitle = "Solo las usa el panel v2 (la v1 las ignora).") {
-            SwitchRow("Resumen hablado al apagar la alarma", cfg.vozResumen) { guardar(cfg.copy(vozResumen = it)) }
+            SwitchRow("Resumen hablado al apagar la alarma", cfg.vozResumen, "Apagado por defecto. Si lo activas, usa la voz de Google más natural que haya en la tablet, despacio y a media voz. Pruébalo antes desde el menú del panel.") { guardar(cfg.copy(vozResumen = it)) }
             ValueStepper("Amanecer simulado antes", cfg.amanecerMin, 0..30, format = { "$it min" }) { guardar(cfg.copy(amanecerMin = it)) }
             var noche by remember { mutableStateOf(alm.resumenNoche) }
             SwitchRow("«Mientras dormías»", noche, "Cuenta las notificaciones de la noche por app (nunca su contenido) y las llamadas perdidas.") {

@@ -82,21 +82,39 @@ object Voz {
     fun decir(context: Context, texto: String) {
         val anterior = tts
         if (anterior != null) { hablar(anterior, texto); return }
+        // Mejor el motor de Google (voces naturales) que el de Samsung, que suena robótico
+        val google = "com.google.android.tts"
+        val hayGoogle = runCatching { context.packageManager.getPackageInfo(google, 0) }.isSuccess
         var nuevo: TextToSpeech? = null
-        nuevo = TextToSpeech(context) { st ->
-            val t = nuevo ?: return@TextToSpeech
+        val listo = TextToSpeech.OnInitListener { st ->
+            val t = nuevo ?: return@OnInitListener
             if (st == TextToSpeech.SUCCESS) {
-                t.language = Locale.forLanguageTag("es-ES")
-                t.setSpeechRate(0.95f)
+                val es = Locale.forLanguageTag("es-ES")
+                t.language = es
+                // La voz española de más calidad que no necesite internet
+                runCatching {
+                    t.voices?.filter { it.locale.language == "es" && (it.locale.country == "ES" || it.locale.country.isEmpty()) && !it.isNetworkConnectionRequired }
+                        ?.filter { v -> TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in v.features }
+                        ?.maxByOrNull { it.quality }
+                        ?.let { t.voice = it }
+                }
+                // Más despacio y algo más grave: más tranquila para recién levantado
+                t.setSpeechRate(0.88f)
+                t.setPitch(0.92f)
                 tts = t
-                // Un segundo de margen para que no se solape con el final de la alarma
-                Handler(Looper.getMainLooper()).postDelayed({ hablar(t, texto) }, 1200)
+                // Margen para que no se solape con el final de la alarma
+                Handler(Looper.getMainLooper()).postDelayed({ hablar(t, texto) }, 1500)
             }
         }
+        nuevo = if (hayGoogle) TextToSpeech(context, listo, google) else TextToSpeech(context, listo)
     }
 
     private fun hablar(t: TextToSpeech, texto: String) {
-        val p = Bundle().apply { putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM) }
+        // Por el volumen multimedia y a media voz (no por el de la alarma, que está al máximo)
+        val p = Bundle().apply {
+            putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
+            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0.5f)
+        }
         t.speak(texto, TextToSpeech.QUEUE_FLUSH, p, "resumen")
     }
 

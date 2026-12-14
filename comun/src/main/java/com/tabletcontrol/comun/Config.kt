@@ -178,7 +178,8 @@ data class ConfigPanel(
     /** Ya se ha enseñado la guía en la tablet. */
     val guiaVista: Boolean = false,
     // ---- Opciones de la versión 2 (la v1 las ignora) ----
-    val vozResumen: Boolean = true,
+    /** Resumen hablado al apagar la alarma (v2/v3). Apagado salvo que lo actives. */
+    val vozResumen: Boolean = false,
     val amanecerMin: Int = 10,
     val modoNoche: Boolean = false,
     val horaDormirMin: Int = 23 * 60 + 30,
@@ -220,7 +221,7 @@ data class ConfigPanel(
         .put("nocheDesdeMin", nocheDesdeMin)
         .put("codigoNube", codigoNube)
         .put("guiaVista", guiaVista)
-        .put("vozResumen", vozResumen)
+        .put("vozManana", vozResumen)
         .put("amanecerMin", amanecerMin)
         .put("modoNoche", modoNoche)
         .put("horaDormirMin", horaDormirMin)
@@ -279,7 +280,7 @@ data class ConfigPanel(
                 nocheDesdeMin = o.optInt("nocheDesdeMin", d.nocheDesdeMin),
                 codigoNube = o.optString("codigoNube", ""),
                 guiaVista = o.optBoolean("guiaVista", false),
-                vozResumen = o.optBoolean("vozResumen", d.vozResumen),
+                vozResumen = o.optBoolean("vozManana", d.vozResumen),
                 amanecerMin = o.optInt("amanecerMin", d.amanecerMin),
                 modoNoche = o.optBoolean("modoNoche", d.modoNoche),
                 horaDormirMin = o.optInt("horaDormirMin", d.horaDormirMin),

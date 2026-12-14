@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-14 (20:20) · Voz del resumen
+- El resumen hablado viene **apagado** (también para quien ya lo tenía: se guarda con otra clave).
+- Si se activa: motor de Google si está, la voz española de más calidad sin internet, más despacio y
+  más grave, por el volumen multimedia a media voz (antes iba por el de la alarma).
+- `app/.../Resumen.kt` (`Voz.decir` y `Voz.hablar`), `comun/.../Config.kt` (`vozResumen`), `movil/.../ui/Ajustes.kt` (`PantallaV2`).
+
 ## 2026-12-14 (01:00) · v3 «Panel de casa» (ver VISION_V3.md)
 - Nueva variante **v3** (`com.tabletcontrol.v3`, puerto 8767, nombre «Panel de casa»), además de la v1 y la v2.
 - Tarjetas a elegir y ordenar desde el móvil (Configuración → 🧩 Tarjetas del panel).
