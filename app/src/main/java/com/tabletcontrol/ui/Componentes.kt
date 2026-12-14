@@ -19,6 +19,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -41,14 +44,19 @@ import androidx.compose.ui.unit.sp
  * Colores del panel: fondo casi negro (LCD, de noche no deslumbra), tarjetas algo más claras y
  * un color por sección para encontrar las cosas de un vistazo.
  */
+/** Tema de la tablet (v3): claro u oscuro; cambia los colores de C al momento. */
+object Tema {
+    var claro by mutableStateOf(false)
+}
+
 object C {
-    val fondo = Color(0xFF0B0D10)
-    val tarjeta = Color(0xFF161A20)
-    val tarjeta2 = Color(0xFF1F252D)
-    val borde = Color(0x1FFFFFFF)
-    val texto = Color(0xFFF3F4F6)
-    val suave = Color(0xFFA7B0BA)
-    val tenue = Color(0xFF6B7480)
+    val fondo get() = if (Tema.claro) Color(0xFFEFF4FA) else Color(0xFF0B0D10)
+    val tarjeta get() = if (Tema.claro) Color(0xFFFFFFFF) else Color(0xFF161A20)
+    val tarjeta2 get() = if (Tema.claro) Color(0xFFE8EEF6) else Color(0xFF1F252D)
+    val borde get() = if (Tema.claro) Color(0x1A000000) else Color(0x1FFFFFFF)
+    val texto get() = if (Tema.claro) Color(0xFF14202E) else Color(0xFFF3F4F6)
+    val suave get() = if (Tema.claro) Color(0xFF475467) else Color(0xFFA7B0BA)
+    val tenue get() = if (Tema.claro) Color(0xFF7D8A9C) else Color(0xFF6B7480)
     val azul = Color(0xFF64B5F6)
     val verde = Color(0xFF66BB6A)
     val rojo = Color(0xFFEF5350)

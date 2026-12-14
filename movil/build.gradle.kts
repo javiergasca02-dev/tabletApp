@@ -39,6 +39,8 @@ android {
 }
 
 dependencies {
+    // Escanear el QR de la tablet
+    implementation(libs.zxing.embedded)
     implementation(project(":comun"))
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(platform(libs.androidx.compose.bom))

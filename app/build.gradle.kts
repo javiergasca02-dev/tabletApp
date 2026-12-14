@@ -78,6 +78,8 @@ android {
 }
 
 dependencies {
+    // QR para emparejar el móvil (v3)
+    implementation(libs.zxing.core)
     implementation(project(":comun"))
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

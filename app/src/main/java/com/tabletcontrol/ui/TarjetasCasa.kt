@@ -66,15 +66,23 @@ private val COLORES_NOTA = listOf(Color(0xFFFFE082), Color(0xFFA5D6A7), Color(0x
 
 /** Pantalla de día de la v3: 3 columnas × 2 filas con las tarjetas que elijas en el móvil. */
 @Composable
-fun RejillaModulos(e: PanelEstado, casa: EstadoCasa, ahora: LocalDateTime, modifier: Modifier = Modifier) {
+fun RejillaModulos(e: PanelEstado, casa: EstadoCasa, ahora: LocalDateTime, modifier: Modifier = Modifier, onAmpliar: (Modulo) -> Unit = {}) {
     val ids = e.config.modulos.mapNotNull { Modulo.de(it) }.distinct().ifEmpty { Modulo.POR_DEFECTO }.take(6)
     val columnas = ids.chunked(2)
+    // Desde las 19 h, «Cuándo salir» pasa a ser «Mañana»
+    val tarde = ahora.hour >= 19
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        columnas.forEach { col ->
+        columnas.forEachIndexed { c, col ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 col.forEachIndexed { i, m ->
-                    // La primera de cada columna algo más alta
-                    TarjetaModulo(m, e, casa, ahora, Modifier.weight(if (col.size == 1) 1f else if (i == 0) 1.15f else 0.85f))
+                    // La primera de cada columna algo más alta; las tarjetas entran una tras otra
+                    val peso = if (col.size == 1) 1f else if (i == 0) 1.15f else 0.85f
+                    Aparecer((c * 2 + i) * 90, Modifier.weight(peso)) {
+                        Box(Modifier.fillMaxSize().clickable { Casa.tocar(); onAmpliar(m) }) {
+                            if (tarde && m == Modulo.SALIDA) TarjetaManana(e, ahora, Modifier.fillMaxSize())
+                            else TarjetaModulo(m, e, casa, ahora, Modifier.fillMaxSize())
+                        }
+                    }
                 }
             }
         }
@@ -110,7 +118,11 @@ fun TarjetaNotas(e: PanelEstado, casa: EstadoCasa, modifier: Modifier = Modifier
         }
         notas.take(4).forEach { n ->
             val leida = n.id in casa.notasVistas
-            val color = COLORES_NOTA[(n.color.takeIf { it in COLORES_NOTA.indices } ?: (n.id.hashCode() and 0x7fffffff) % COLORES_NOTA.size)]
+            // Con personas: el color de quien la escribe; si no, uno de los de nota
+            val autor = e.config.personas.firstOrNull { it.nombre == n.de }
+            val destinatario = e.config.personas.firstOrNull { it.id == n.para }
+            val color = autor?.let { Color(com.tabletcontrol.comun.Persona.COLORES[it.color % 6]) }
+                ?: COLORES_NOTA[(n.color.takeIf { it in COLORES_NOTA.indices } ?: (n.id.hashCode() and 0x7fffffff) % COLORES_NOTA.size)]
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     .background(color.copy(alpha = if (leida) 0.10f else 0.22f), RoundedCornerShape(10.dp))
@@ -120,7 +132,11 @@ fun TarjetaNotas(e: PanelEstado, casa: EstadoCasa, modifier: Modifier = Modifier
             ) {
                 Column(Modifier.weight(1f)) {
                     Linea(n.texto, T.normal, if (leida) C.suave else C.texto, if (leida) FontWeight.Normal else FontWeight.Medium, maxLineas = 3)
-                    if (n.de.isNotBlank()) Linea("— ${n.de}", T.mini, C.tenue)
+                    val firma = listOfNotNull(
+                        if (n.de.isNotBlank()) "— ${autor?.emoji?.plus(" ") ?: ""}${n.de}" else null,
+                        destinatario?.let { "para ${it.emoji} ${it.nombre}" }
+                    ).joinToString("  ·  ")
+                    if (firma.isNotBlank()) Linea(firma, T.mini, C.suave)
                 }
                 Text(if (leida) "✓" else "NUEVA", fontSize = if (leida) 14.sp else 10.sp, color = if (leida) C.verde else color, fontWeight = FontWeight.Bold)
             }
@@ -206,9 +222,9 @@ fun CapaTimbre(nombre: String) {
     ) {
         Text("⏲", fontSize = 90.sp)
         Text("¡Tiempo!", fontSize = 64.sp, color = C.naranja, fontWeight = FontWeight.Bold)
-        Text(nombre, fontSize = 26.sp, color = C.texto)
+        Text(nombre, fontSize = 26.sp, color = Color.White)
         Spacer(Modifier.height(24.dp))
-        Text("Toca para parar", fontSize = 20.sp, color = C.suave)
+        Text("Toca para parar", fontSize = 20.sp, color = Color(0xCCFFFFFF))
     }
 }
 

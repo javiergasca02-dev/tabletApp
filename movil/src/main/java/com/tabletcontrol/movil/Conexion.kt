@@ -68,6 +68,11 @@ class AlmacenMovil(context: Context) : com.tabletcontrol.datos.VistasVpo {
         set(v) { p.edit().putBoolean("guia_vista", v).apply() }
 
     // v2: resumen de la noche
+    /** v3: a qué persona de la casa pertenece este móvil (firma las notas). */
+    var yo: String
+        get() = p.getString("yo", "")!!
+        set(v) { p.edit().putString("yo", v).apply() }
+
     var resumenNoche: Boolean
         get() = p.getBoolean("resumen_noche", true)
         set(v) { p.edit().putBoolean("resumen_noche", v).apply() }
@@ -133,6 +138,14 @@ object Conexion {
             alm.tabletas = (ok + alm.tabletas.filter { v -> ok.none { it.puerto == v.puerto } }).distinctBy { it.puerto }
         }
         return ok
+    }
+
+    /** Configuración que tiene la tablet (para compartirla entre varios móviles de la familia). */
+    fun configTablet(context: Context): com.tabletcontrol.comun.ConfigPanel? {
+        for (t in AlmacenMovil(context).tabletas) {
+            runCatching { com.tabletcontrol.comun.ConfigPanel.fromJson(JSONObject(Http.get("${t.url}/config", 3_000))) }.getOrNull()?.let { return it }
+        }
+        return null
     }
 
     /** Ficha completa de la primera tablet que responda en la wifi (GET /estado). */

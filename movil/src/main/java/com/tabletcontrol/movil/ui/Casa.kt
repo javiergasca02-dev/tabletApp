@@ -81,10 +81,19 @@ fun PantallaCasa(
 
         // ---------------- Notas
         var nota by remember { mutableStateOf("") }
+        var para by remember { mutableStateOf("") }
+        val yo = remember { com.tabletcontrol.movil.AlmacenMovil(ctx).yo }
+        val autor = cfg.personas.firstOrNull { it.id == yo }
         SectionCard(title = "Notas de casa", icon = "📝", subtitle = "Se quedan en la tablet hasta que las borres. Verás si alguien las ha leído.") {
             OutlinedTextField(nota, { nota = it }, label = { Text("Ej.: He dejado lentejas en la nevera") }, modifier = Modifier.fillMaxWidth())
+            if (cfg.personas.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = para.isEmpty(), onClick = { para = "" }, label = { Text("Para todos") })
+                cfg.personas.forEach { p -> FilterChip(selected = para == p.id, onClick = { para = p.id }, label = { Text("${p.emoji} ${p.nombre}") }) }
+            }
+            if (autor != null) Hint("Firmada por ${autor.emoji} ${autor.nombre}")
             Button(enabled = nota.isNotBlank(), onClick = {
-                val n = Nota(UUID.randomUUID().toString().take(8), nota.trim(), cfg.nombre, System.currentTimeMillis(), cfg.notas.size % 5)
+                val n = Nota(UUID.randomUUID().toString().take(8), nota.trim(), autor?.nombre ?: cfg.nombre, System.currentTimeMillis(),
+                    autor?.color ?: (cfg.notas.size % 5), para)
                 guardar(cfg.copy(notas = (listOf(n) + cfg.notas).take(12)))
                 nota = ""
             }, modifier = Modifier.padding(top = 6.dp)) { Text("Poner en la tablet") }
@@ -198,12 +207,29 @@ fun PantallaCasa(
 }
 
 /** v3 · Qué tarjetas lleva el panel y en qué orden (se ven las 6 primeras). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PantallaModulos(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier: Modifier = Modifier) {
     val activos = cfg.modulos.mapNotNull { Modulo.de(it) }
     val resto = Modulo.entries.filter { it !in activos }
     fun poner(l: List<Modulo>) = guardar(cfg.copy(modulos = l.map { it.id }))
     Column(modifier.verticalScroll(rememberScrollState()).then(PAD)) {
+        SectionCard(title = "Aspecto de la tablet", icon = "🎨") {
+            Text("Tema", style = MaterialTheme.typography.bodyLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("auto" to "🌗 Automático", "claro" to "☀️ Claro", "oscuro" to "🌙 Oscuro").forEach { (id, t) ->
+                    FilterChip(selected = cfg.tema == id, onClick = { guardar(cfg.copy(tema = id)) }, label = { Text(t) })
+                }
+            }
+            Hint("Automático: claro de 8 a 20 h y oscuro el resto. De noche siempre oscuro.")
+            Spacer(Modifier.width(1.dp))
+            Text("Colores", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("hora" to "🕒 Según la hora", "mar" to "🌊 Mar", "bosque" to "🌲 Bosque", "lavanda" to "💜 Lavanda", "fuego" to "🔥 Fuego").forEach { (id, t) ->
+                    FilterChip(selected = cfg.paleta == id, onClick = { guardar(cfg.copy(paleta = id)) }, label = { Text(t) })
+                }
+            }
+        }
         SectionCard(subtitle = "El panel enseña 6 tarjetas: 3 columnas de 2, de izquierda a derecha. Ordénalas con las flechas.") {
             Hint("Solo para el «Panel de casa» (v3). La v1 y la v2 tienen su diseño fijo.")
         }

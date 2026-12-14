@@ -124,7 +124,13 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
     var guia by remember { mutableStateOf(acciones.mostrarGuiaAlEmpezar) }
     // v3: estado de casa (notas, compra, temporizadores, sonido, fotos)
     val casa by com.tabletcontrol.Casa.estado.collectAsState()
+    // v3: tema claro u oscuro (de noche, con la alarma o una llamada, siempre oscuro)
+    val claro = BuildConfig.V3 && temaClaro(e.config.tema, LocalDateTime.now(), enRatoNoche(e, LocalDateTime.now()) || e.alarma.sonando || e.llamada != null)
+    LaunchedEffect(claro) { Tema.claro = claro }
     var marcoForzado by remember { mutableStateOf(false) }
+    var ampliada by remember { mutableStateOf<com.tabletcontrol.comun.Modulo?>(null) }
+    var verQR by remember { mutableStateOf(false) }
+    var qrVisto by remember { mutableStateOf(false) }
     var selectorSonido by remember { mutableStateOf(false) }
     LaunchedEffect(casa.ultimoToque) { if (System.currentTimeMillis() - casa.ultimoToque < 2_000L) marcoForzado = false }
 
@@ -139,24 +145,28 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
             ) {
                 Box(Modifier.fillMaxSize().offset(desp.first.dp, desp.second.dp)) {
                     if (enRatoNoche(e, ahora) && !e.alarma.sonando) PantallaNoche(e, ahora, ahoraMs, onMenu = { menu = true }, casa = casa, onSonido = { selectorSonido = true })
-                    else PantallaDia(e, ahora, ahoraMs, onMenu = { menu = true }, onGuia = { guia = true }, onUsarTablet = acciones.usarTablet, casa = casa)
+                    else PantallaDia(e, ahora, ahoraMs, onMenu = { menu = true }, onGuia = { guia = true }, onUsarTablet = acciones.usarTablet, casa = casa,
+                        onAmpliar = { ampliada = it })
                 }
 
                 // v3: marco de fotos cuando nadie toca la pantalla (de día)
                 val noche = enRatoNoche(e, ahora)
-                if (BuildConfig.V3 && !noche && e.aviso == null && e.llamada == null && !e.alarma.sonando && !menu && !guia &&
+                if (BuildConfig.V3 && !noche && e.aviso == null && e.llamada == null && !e.alarma.sonando && !menu && !guia && ampliada == null &&
                     tocaMarco(e, casa, ahoraMs, marcoForzado)) MarcoFotos(e, ahora)
 
                 // Capas por encima, de menos a más importante
+                ampliada?.let { m -> if (!noche) VistaAmpliada(m, e, casa, ahora) { ampliada = null } }
                 e.aviso?.let { AvisoFlotante(it.icono, it.titulo, it.texto, acciones.cerrarAviso) }
                 if (BuildConfig.V2 && e.amanecer >= 0f && !e.alarma.sonando) CapaAmanecer(e, ahora, e.amanecer)
                 e.llamada?.let { CapaLlamada(it.nombre, it.numero) }
+                // Sin configurar: el QR para conectar el móvil sale solo (después de la guía)
+                if (verQR || (BuildConfig.V3 && e.config.version == 0L && !guia && !qrVisto)) CapaQR(e.ip, BuildConfig.PUERTO) { verQR = false; qrVisto = true }
                 casa.timbre?.let { CapaTimbre(it.nombre) }
                 if (e.alarma.sonando) CapaAlarma(e, ahora, acciones)
                 if (selectorSonido) SelectorSonido(casa, onCerrar = { selectorSonido = false })
                 if (guia) Guia(onCerrar = { guia = false; acciones.guiaVista() })
                 if (menu) MenuPanel(e, acciones, onGuia = { guia = true }, onCerrar = { menu = false },
-                    onFotos = { marcoForzado = true }, onSonido = { selectorSonido = true })
+                    onFotos = { marcoForzado = true }, onSonido = { selectorSonido = true }, onQR = { verQR = true })
             }
         }
     }
@@ -165,14 +175,15 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
 // ---------------------------------------------------------------- Pantalla de día
 
 @Composable
-private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit, onUsarTablet: () -> Unit, casa: com.tabletcontrol.EstadoCasa) {
-    Column(Modifier.fillMaxSize().background(fondoDelDia(ahora.hour)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit, onUsarTablet: () -> Unit, casa: com.tabletcontrol.EstadoCasa,
+                        onAmpliar: (com.tabletcontrol.comun.Modulo) -> Unit = {}) {
+    Column(Modifier.fillMaxSize().background(if (BuildConfig.V3) fondoPanel(ahora.hour, e.config.paleta, Tema.claro) else fondoDelDia(ahora.hour)).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Cabecera(e, ahora, ahoraMs, onMenu)
         Spacer(Modifier.height(8.dp))
         if (BuildConfig.V3) {
             BarraAgenda(e, ahora)
             Spacer(Modifier.height(8.dp))
-            RejillaModulos(e, casa, ahora, Modifier.weight(1f).fillMaxWidth())
+            RejillaModulos(e, casa, ahora, Modifier.weight(1f).fillMaxWidth(), onAmpliar)
         }
         else Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -214,7 +225,8 @@ private fun Cabecera(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu
             Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onMenu() }) },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(ahora.format(HM), fontSize = 74.sp, fontWeight = FontWeight.Light, color = C.texto)
+            if (BuildConfig.V3) RelojAnimado(ahora, 74.sp, C.texto)
+            else Text(ahora.format(HM), fontSize = 74.sp, fontWeight = FontWeight.Light, color = C.texto)
             Spacer(Modifier.width(14.dp))
             Column {
                 val cfg = e.config
@@ -233,22 +245,22 @@ private fun Cabecera(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu
                 Modifier.background(colorCielo(h.codigo, esDeNoche(t.casa, ahora)), RoundedCornerShape(20.dp)).border(1.dp, C.borde, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(emojiTiempo(h.codigo, esDeNoche(t.casa, ahora)), fontSize = 36.sp)
+                EmojiFlotante(emojiTiempo(h.codigo, esDeNoche(t.casa, ahora)), 36.sp)
                 Spacer(Modifier.width(8.dp))
-                Text(grados(h.temp), fontSize = 40.sp, fontWeight = FontWeight.Light, color = C.texto)
+                Text(grados(h.temp), fontSize = 40.sp, fontWeight = FontWeight.Light, color = Color.White)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Linea(textoTiempo(h.codigo), 14.sp, C.texto)
-                    Linea("Sensación ${grados(h.sensacion)}", T.pequeno, C.suave)
-                    if (dia != null) Linea("Mín ${grados(dia.min)} · Máx ${grados(dia.max)}" + if (dia.lluvia >= 30) " · 🌧 ${dia.lluvia}%" else "", T.pequeno, C.suave)
+                    Linea(textoTiempo(h.codigo), 14.sp, Color.White)
+                    Linea("Sensación ${grados(h.sensacion)}", T.pequeno, Color(0xE6FFFFFF))
+                    if (dia != null) Linea("Mín ${grados(dia.min)} · Máx ${grados(dia.max)}" + if (dia.lluvia >= 30) " · 🌧 ${dia.lluvia}%" else "", T.pequeno, Color(0xE6FFFFFF))
                 }
                 val amanecer = dia?.amanecer
                 val atardecer = dia?.atardecer
                 if (amanecer != null && atardecer != null) {
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Linea("🌅 " + amanecer.format(HM), T.pequeno, C.tenue)
-                        Linea("🌇 " + atardecer.format(HM), T.pequeno, C.tenue)
+                        Linea("🌅 " + amanecer.format(HM), T.pequeno, Color(0xCCFFFFFF))
+                        Linea("🌇 " + atardecer.format(HM), T.pequeno, Color(0xCCFFFFFF))
                     }
                 }
             }
@@ -517,7 +529,7 @@ private fun Guia(onCerrar: () -> Unit) {
 // ---------------------------------------------------------------- Menú (mantener pulsada la hora)
 
 @Composable
-private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onGuia: () -> Unit, onCerrar: () -> Unit, onFotos: () -> Unit = {}, onSonido: () -> Unit = {}) {
+private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onGuia: () -> Unit, onCerrar: () -> Unit, onFotos: () -> Unit = {}, onSonido: () -> Unit = {}, onQR: () -> Unit = {}) {
     fun boton(texto: String, f: () -> Unit): @Composable () -> Unit = {
         TextButton(onClick = { f(); onCerrar() }) { Text(texto, fontSize = 17.sp) }
     }
@@ -533,6 +545,7 @@ private fun MenuPanel(e: PanelEstado, a: AccionesPanel, onGuia: () -> Unit, onCe
                 if (BuildConfig.V3) {
                     boton("🖼️ Ver las fotos ahora (${com.tabletcontrol.Casa.actual.fotos})", onFotos)()
                     boton("🌧 Sonido para dormir", onSonido)()
+                    boton("📱 Conectar un móvil (código QR)", onQR)()
                 }
                 boton("🌐 Usar la tablet normal (internet, apps)", a.usarTablet)()
                 boton("🔆 Dejar encendida 30 minutos", { a.mantenerEncendida(30) })()

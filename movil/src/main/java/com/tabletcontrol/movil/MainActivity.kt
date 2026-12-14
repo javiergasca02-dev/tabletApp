@@ -106,6 +106,14 @@ private fun App() {
         onDispose { parar() }
     }
     val tablet = listOfNotNull(tabletWifi, tabletNube).maxByOrNull { it.optLong("visto") }
+    // Cambios hechos desde otro móvil de la casa (por la nube)
+    DisposableEffect(cfg.codigoNube) {
+        val parar = Nube.escuchar(cfg.codigoNube, "config") { o ->
+            val remota = runCatching { ConfigPanel.fromJson(o) }.getOrNull() ?: return@escuchar
+            if (remota.version > cfg.version) { cfg = remota; alm.config = remota; Respaldo.programar(ctx) }
+        }
+        onDispose { parar() }
+    }
 
     fun guardar(nueva: ConfigPanel) {
         val antes = cfg
@@ -189,8 +197,14 @@ private fun App() {
         tabletas = alm.tabletas
         conexion = if (t.isEmpty()) "No se encuentra la tablet en esta wifi" else "Conectado con ${t.joinToString { it.nombre }}"
         buscando = false
-        // En casa, la tablet recibe la configuración (y el código de la nube) aunque no cambies nada
-        if (t.isNotEmpty()) cambios++
+        // Varios móviles (familia): si la tablet tiene ajustes más nuevos que este móvil, se usan esos
+        if (t.isNotEmpty()) {
+            val remota = withContext(Dispatchers.IO) { Conexion.configTablet(ctx) }
+            if (remota != null && remota.version > cfg.version) {
+                cfg = remota; alm.config = remota; Respaldo.programar(ctx); DatosMovil.invalidar()
+                conexion = "Conectado · ajustes al día con la tablet"
+            } else cambios++ // En casa, la tablet recibe la configuración (y el código de la nube)
+        }
         tabletWifi = withContext(Dispatchers.IO) { Conexion.estadoTablet(ctx) }
     }
 

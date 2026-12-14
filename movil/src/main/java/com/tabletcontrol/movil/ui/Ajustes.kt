@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -251,7 +252,18 @@ fun PantallaConexion(
     modifier: Modifier = Modifier
 ) {
     var ip by remember { mutableStateOf("") }
+    // Escanear el QR que enseña la tablet (menú del panel → «Conectar un móvil»)
+    val escanear = rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { r ->
+        r.contents?.takeIf { it.startsWith("http://") }?.let { onManual(it) }
+    }
     Column(modifier.verticalScroll(rememberScrollState()).then(PADDING)) {
+        SectionCard(title = "Lo más fácil: el código QR", icon = "📷") {
+            Hint("En la tablet: mantén pulsado el reloj → «Conectar un móvil (código QR)». Si la tablet es nueva, el QR sale solo.")
+            Button(onClick = {
+                escanear.launch(com.journeyapps.barcodescanner.ScanOptions().setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE)
+                    .setPrompt("Apunta al código QR de la tablet").setBeepEnabled(false).setOrientationLocked(false))
+            }, modifier = Modifier.padding(top = 8.dp)) { Text("Escanear QR") }
+        }
         SectionCard(title = "En la wifi de casa", icon = "📶") {
             Text(estado.ifBlank { "…" }, style = MaterialTheme.typography.bodyLarge)
             tabletas.forEach { Hint("• ${it.nombre} ${it.sabor} — ${it.host}:${it.puerto}") }
@@ -369,9 +381,40 @@ fun PantallaFinanzas(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier:
 @Composable
 fun PantallaPersonal(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier: Modifier = Modifier) {
     var nombre by remember(cfg.nombre) { mutableStateOf(cfg.nombre) }
+    val ctx = LocalContext.current
+    val alm = remember { AlmacenMovil(ctx) }
+    var yo by remember { mutableStateOf(alm.yo) }
+    var nueva by remember { mutableStateOf("") }
+    var emoji by remember { mutableStateOf("🙂") }
     Column(modifier.verticalScroll(rememberScrollState()).then(PADDING)) {
         SectionCard(title = "Saludo") {
             OutlinedTextField(nombre, { nombre = it; guardar(cfg.copy(nombre = it)) }, label = { Text("Tu nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        SectionCard(title = "Personas de casa", icon = "👨‍👩‍👧",
+            subtitle = "Cada una con su color: firman las notas y se les pueden dejar notas. Cada móvil de la familia puede controlar la misma tablet (se comparten los ajustes).") {
+            cfg.personas.forEach { p ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                    Text(p.emoji, style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.width(10.dp))
+                    androidx.compose.foundation.layout.Box(Modifier.width(14.dp).height(14.dp).background(androidx.compose.ui.graphics.Color(com.tabletcontrol.comun.Persona.COLORES[p.color % 6]), androidx.compose.foundation.shape.CircleShape))
+                    Spacer(Modifier.width(8.dp))
+                    Text(p.nombre + if (p.id == yo) "  (este móvil)" else "", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { yo = p.id; alm.yo = p.id }) { Text(if (p.id == yo) "✓ Soy yo" else "Soy yo") }
+                    TextButton(onClick = { guardar(cfg.copy(personas = cfg.personas.filter { it.id != p.id })) }) { Text("✕") }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                OutlinedTextField(emoji, { if (it.length <= 4) emoji = it }, label = { Text("Icono") }, singleLine = true, modifier = Modifier.width(80.dp))
+                Spacer(Modifier.width(8.dp))
+                OutlinedTextField(nueva, { nueva = it }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(enabled = nueva.isNotBlank(), onClick = {
+                    val p = com.tabletcontrol.comun.Persona(UUID.randomUUID().toString().take(6), nueva.trim(), emoji.ifBlank { "🙂" }, cfg.personas.size % 6)
+                    guardar(cfg.copy(personas = cfg.personas + p))
+                    if (cfg.personas.isEmpty()) { yo = p.id; alm.yo = p.id }
+                    nueva = ""; emoji = "🙂"
+                }) { Text("Añadir") }
+            }
         }
         SectionCard(title = "Vivienda", subtitle = "Para marcar las VPO que entran en tu presupuesto") {
             ValueStepper("Presupuesto", cfg.presupuestoVivienda / 1000, 50..1000, 5, format = { "$it mil €" }) { guardar(cfg.copy(presupuestoVivienda = it * 1000)) }

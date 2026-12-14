@@ -101,12 +101,23 @@ data class Recordatorio(val id: String, val texto: String, val dia: String = "")
     }
 }
 
-/** v3 · Nota de casa ("de la nevera"): un mensaje que se queda en la tablet hasta que lo borras. */
-data class Nota(val id: String, val texto: String, val de: String = "", val hora: Long = 0L, val color: Int = 0) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("texto", texto).put("de", de).put("hora", hora).put("color", color)
+/** v3 · Una persona de la casa: firma las notas, se le pueden dejar notas y tiene su color. */
+data class Persona(val id: String, val nombre: String, val emoji: String = "🙂", val color: Int = 0) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("nombre", nombre).put("emoji", emoji).put("color", color)
 
     companion object {
-        fun fromJson(o: JSONObject) = Nota(o.optString("id"), o.optString("texto"), o.optString("de"), o.optLong("hora"), o.optInt("color"))
+        fun fromJson(o: JSONObject) = Persona(o.optString("id"), o.optString("nombre"), o.optString("emoji", "🙂"), o.optInt("color"))
+        /** Colores de persona (índice en [color]). */
+        val COLORES = listOf(0xFF29B6F6.toInt(), 0xFFFF7043.toInt(), 0xFF66BB6A.toInt(), 0xFFAB47BC.toInt(), 0xFFFFCA28.toInt(), 0xFFEC407A.toInt())
+    }
+}
+
+/** v3 · Nota de casa ("de la nevera"): un mensaje que se queda en la tablet hasta que lo borras. */
+data class Nota(val id: String, val texto: String, val de: String = "", val hora: Long = 0L, val color: Int = 0, val para: String = "") {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("texto", texto).put("de", de).put("hora", hora).put("color", color).put("para", para)
+
+    companion object {
+        fun fromJson(o: JSONObject) = Nota(o.optString("id"), o.optString("texto"), o.optString("de"), o.optLong("hora"), o.optInt("color"), o.optString("para"))
     }
 }
 
@@ -197,7 +208,13 @@ data class ConfigPanel(
     /** Segundos que se ve cada foto. */
     val marcoSeg: Int = 20,
     /** Qué fotos: "predefinidas" (paisajes que descarga la tablet), "mias" o "ambas". */
-    val marcoFuente: String = "predefinidas"
+    val marcoFuente: String = "predefinidas",
+    /** Tema de la tablet: "auto" (claro de 8 a 20 h), "claro" u "oscuro". */
+    val tema: String = "auto",
+    /** Colores del fondo: "hora" (cambia con el día), "mar", "bosque", "lavanda" o "fuego". */
+    val paleta: String = "hora",
+    /** Personas de la casa (v3). */
+    val personas: List<Persona> = emptyList()
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("version", version)
@@ -237,6 +254,9 @@ data class ConfigPanel(
         .put("marcoTrasMin", marcoTrasMin)
         .put("marcoSeg", marcoSeg)
         .put("marcoFuente", marcoFuente)
+        .put("tema", tema)
+        .put("paleta", paleta)
+        .put("personas", JSONArray().apply { personas.forEach { put(it.toJson()) } })
 
     fun alarmaDe(dia: Int): AlarmaDia = alarmas.firstOrNull { it.dia == dia } ?: AlarmaDia(dia, 7 * 60, false)
 
@@ -297,7 +317,10 @@ data class ConfigPanel(
                 compra = o.optJSONArray("compra").objetos().map { ItemCompra.fromJson(it) },
                 marcoTrasMin = o.optInt("marcoTrasMin", d.marcoTrasMin),
                 marcoSeg = o.optInt("marcoSeg", d.marcoSeg),
-                marcoFuente = o.optString("marcoFuente", d.marcoFuente)
+                marcoFuente = o.optString("marcoFuente", d.marcoFuente),
+                tema = o.optString("tema", d.tema),
+                paleta = o.optString("paleta", d.paleta),
+                personas = o.optJSONArray("personas").objetos().map { Persona.fromJson(it) }
             )
         }
 
