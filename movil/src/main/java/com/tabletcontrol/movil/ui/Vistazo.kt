@@ -75,7 +75,7 @@ private fun FilaVistazo(icono: String, texto: String, sub: String? = null, color
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 7.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(icono, fontSize = 24.sp, modifier = Modifier.width(38.dp))
+        if (icono.isNotEmpty()) Text(icono, fontSize = 24.sp, modifier = Modifier.width(38.dp))
         Column(Modifier.weight(1f)) {
             Text(texto, style = MaterialTheme.typography.titleMedium, color = color)
             if (!sub.isNullOrBlank()) Hint(sub)
@@ -97,7 +97,7 @@ fun TarjetaVistazo(cfg: ConfigPanel, d: Datos, tablet: JSONObject?, ahora: Local
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     (plan.prendas + plan.extras).take(6).forEach { IconoPrenda(it.icono, Color(it.color), 34.dp); Spacer(Modifier.width(2.dp)) }
                 }
-                FilaVistazo("👕", (if (plan.paraCuando == "Mañana") "Mañana: " else "") + plan.resumen,
+                FilaVistazo("", (if (plan.paraCuando == "Mañana") "Mañana: " else "") + plan.resumen,
                     t.casa.dia(ahora.toLocalDate().let { if (plan.paraCuando == "Mañana") it.plusDays(1) else it })?.let { "${it.min.toInt()}° / ${it.max.toInt()}°" + if (it.lluvia >= 30) " · lluvia ${it.lluvia} %" else "" })
             }
         }
@@ -115,7 +115,7 @@ fun TarjetaVistazo(cfg: ConfigPanel, d: Datos, tablet: JSONObject?, ahora: Local
                     "Tu cartera ${pct1(r.diaPct)} hoy · ${eurSigno(r.gananciaEur)} desde que compraste", colorCambio(r.diaPct)) { abrir(Pantalla.CARTERA) }
             }
             pendientes(m.finanzas, ahora.toLocalDate(), 1).firstOrNull()?.let { p ->
-                FilaVistazo("⏰", (if (p.cuando.isNotBlank()) p.cuando + ": " else "") + p.texto, "Lo más importante del mercado", if ((p.dias ?: 9L) <= 1L) Warn else MaterialTheme.colorScheme.onSurface)
+                FilaVistazo("📌", (if (p.cuando.isNotBlank()) p.cuando + ": " else "") + p.texto, "Lo más importante del mercado", if ((p.dias ?: 9L) <= 1L) Warn else MaterialTheme.colorScheme.onSurface)
             }
         }
         // VPO nuevas
@@ -238,6 +238,7 @@ fun TarjetaMercadoMovil(cfg: ConfigPanel, d: Datos, ahora: LocalDateTime, onCart
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(nombreFondo(fo.nombre), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Text(pct1(fo.cambioPct), color = colorCambio(fo.cambioPct), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(72.dp))
+                    Spacer(Modifier.width(72.dp))
                 }
             }
         }

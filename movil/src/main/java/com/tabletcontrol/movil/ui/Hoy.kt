@@ -479,15 +479,33 @@ private fun TarjetaVivienda(cfg: ConfigPanel, d: Datos) {
         if (v.cercanas.isNotEmpty()) Etiqueta("Más cerca de casa")
         v.cercanas.take(4).forEach { p ->
             FilaPunto(if (p.solicitable) Up else Muted, p.nombre,
-                listOfNotNull(p.zona.ifBlank { null }, String.format(ES, "%.0f km", p.km),
-                    p.desde?.let { String.format(ES, "desde %,.0f €", it) }, p.prevista?.let { "prevista $it" } ?: p.estado.ifBlank { null }).joinToString(" · "))
+                listOfNotNull(p.zona.split(" · ").firstOrNull()?.ifBlank { null }, String.format(ES, "%.0f km", p.km),
+                    p.desde?.let { String.format(ES, "desde %,.0f €", it) }, p.prevista?.let { "prevista $it" } ?: estadoVpo(p.estado, p.solicitable)).joinToString(" · "))
         }
         if (v.noticias.isNotEmpty()) Etiqueta("Novedades")
-        v.noticias.take(4).forEach { n -> FilaPunto(if (n.nueva) Warn else Muted, (if (n.nueva) "🆕 " else "") + n.titulo, listOf(n.fecha, n.zona).filter { it.isNotBlank() }.joinToString(" · ")) }
+        v.noticias.take(4).forEach { n -> FilaPunto(if (n.nueva) Warn else Muted, (if (n.nueva) "🆕 " else "") + n.titulo, listOf(fechaCortaVpo(n.fecha), n.zona.split(" · ").last()).filter { it.isNotBlank() }.joinToString(" · ")) }
         if (v.segundaMano > 0) Hint("${v.segundaMano} pisos de segunda mano aún protegidos")
         Hint("Datos de vpo-datos · ${v.actualizado}")
     }
 }
+
+private fun estadoVpo(e: String, solicitable: Boolean): String? = when {
+    solicitable -> "se puede pedir"
+    e == "EN_VENTA" -> "a la venta"
+    e == "INSCRIPCION_ABIERTA" -> "inscripción abierta"
+    e == "EN_CONSTRUCCION" -> "en obra"
+    e == "PREVISTA" -> "prevista"
+    e.isBlank() -> null
+    else -> e.lowercase(ES).replace('_', ' ')
+}
+
+private fun fechaCortaVpo(f: String): String = runCatching {
+    val d = java.time.LocalDate.parse(f.take(10))
+    when (java.time.temporal.ChronoUnit.DAYS.between(d, java.time.LocalDate.now())) {
+        0L -> "hoy"; 1L -> "ayer"
+        else -> d.format(DateTimeFormatter.ofPattern("d MMM", ES))
+    }
+}.getOrDefault(f)
 
 // ---------------------------------------------------------------- Aire y polen
 

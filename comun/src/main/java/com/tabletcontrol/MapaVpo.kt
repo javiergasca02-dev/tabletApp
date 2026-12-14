@@ -109,17 +109,39 @@ object MapaVpo {
         val pBorde = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.3); color = Color.WHITE }
         val pTexto = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = dp(12.0); typeface = Typeface.DEFAULT_BOLD }
         val medio = dp(9.0)
-        proms.sortedWith(compareByDescending<PuntoVpo> { marca(it, nuevas).ordinal }.thenByDescending { it.precio ?: 0.0 }).forEach { p ->
+        // Las que caen casi en el mismo sitio se juntan en una sola marca con el número (si no, no se lee nada)
+        data class Grupo(var x: Float, var y: Float, val puntos: MutableList<PuntoVpo>)
+        val grupos = mutableListOf<Grupo>()
+        val junta = dp(26.0)
+        proms.sortedWith(compareBy<PuntoVpo> { marca(it, nuevas).ordinal }).forEach { p ->
             val x = bx(pxX(p.lon, z)); val y = by(pxY(p.lat, z))
-            val precio = p.precio?.let { "${(it / 1000).roundToInt()}k" }
-            val m = marca(p, nuevas)
-            pFondo.color = when (m) {
-                Marca.NUEVA -> Color.rgb(211, 47, 47)
-                Marca.VENTA -> Color.rgb(46, 125, 50)
-                Marca.OBRAS -> Color.rgb(239, 108, 0)
-                Marca.PREVISTA -> Color.rgb(21, 101, 192)
-                Marca.OTRA -> Color.rgb(117, 117, 117)
+            val g = grupos.firstOrNull { Math.hypot((it.x - x).toDouble(), (it.y - y).toDouble()) < junta }
+            if (g == null) grupos += Grupo(x, y, mutableListOf(p))
+            else { g.puntos += p; g.x = (g.x * (g.puntos.size - 1) + x) / g.puntos.size; g.y = (g.y * (g.puntos.size - 1) + y) / g.puntos.size }
+        }
+        fun colorDe(m: Marca) = when (m) {
+            Marca.NUEVA -> Color.rgb(211, 47, 47)
+            Marca.VENTA -> Color.rgb(46, 125, 50)
+            Marca.OBRAS -> Color.rgb(239, 108, 0)
+            Marca.PREVISTA -> Color.rgb(21, 101, 192)
+            Marca.OTRA -> Color.rgb(117, 117, 117)
+        }
+        grupos.sortedByDescending { g -> g.puntos.minOf { marca(it, nuevas).ordinal } }.forEach { g ->
+            val x = g.x; val y = g.y
+            val m = g.puntos.minOf { marca(it, nuevas).ordinal }.let { Marca.values()[it] }
+            pFondo.color = colorDe(m)
+            if (g.puntos.size > 1) {
+                // Grupo: círculo con cuántas hay (y NEW si alguna es nueva)
+                val txt = (if (m == Marca.NUEVA) "NEW " else when (m) { Marca.VENTA -> "🔑"; Marca.OBRAS -> "🏗"; else -> "" }) + g.puntos.size
+                val w = maxOf(dp(24.0), pTexto.measureText(txt) + dp(12.0))
+                val r = RectF(x - w / 2, y - dp(11.0), x + w / 2, y + dp(11.0))
+                canvas.drawRoundRect(r, dp(11.0), dp(11.0), pFondo)
+                canvas.drawRoundRect(r, dp(11.0), dp(11.0), pBorde)
+                canvas.drawText(txt, x - pTexto.measureText(txt) / 2, y + dp(4.3), pTexto)
+                return@forEach
             }
+            val p = g.puntos.first()
+            val precio = p.precio?.let { "${(it / 1000).roundToInt()}k" }
             val etiqueta = when (m) {
                 Marca.NUEVA -> "NEW" + (precio?.let { " $it" } ?: "")
                 Marca.VENTA -> "🔑 " + (precio ?: "")

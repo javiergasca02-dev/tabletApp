@@ -25,7 +25,7 @@ import java.time.LocalDate
 /** Capturas del móvil (pantalla Hoy entera, muy alta para que se vea todo) con datos reales y de ejemplo. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w400dp-h2600dp-hdpi")
+@Config(sdk = [35], qualifiers = "w400dp-h3400dp-hdpi")
 class Capturas {
     @get:Rule val r = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
