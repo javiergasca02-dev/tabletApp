@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## 2026-12-14 (22:30) · v3: tres tarjetas grandes
+- Por defecto el panel lleva **solo 3 tarjetas, en grande** (una columna cada una), con la parte de arriba igual
+  (hora, temperatura, alarma y próximas citas):
+  1. **Qué ponerte** (hoy o mañana según la hora): prendas grandes, resumen, consejo, tramos, próximas horas y días.
+  2. **El mercado**: titular del día de finanzas_app, índices, **NVIDIA en los últimos 5 días** (gráfico),
+     tus acciones a lo largo del día (con minigráfico) y **noticias importantes** (impacto alto/medio, avisa si no están confirmadas).
+  3. **Vivienda protegida con mapa**, como el widget de la app de VPO: NEW en rojo, 🔑 a la venta en verde,
+     🏗 en obra en naranja, previstas en azul, tu casa en amarillo; y las noticias de las nuevas.
+- Fuera de los valores por defecto: notas, aire y polen. Quitada la tarjeta «Mañana» de por la tarde.
+- Quien tenía las tarjetas por defecto de antes pasa solo a las nuevas. Siguen pudiéndose elegir en el móvil.
+- Archivos: `app/.../ui/Grandes.kt` y `app/.../MapaVpo.kt` (nuevos), `ui/TarjetasCasa.kt` (RejillaModulos, TarjetaModulo),
+  `ui/Vistas.kt`; `comun/.../datos/Vpo.kt` (puntos del mapa, nuevas, resumen de noticias),
+  `datos/Mercados.kt` (noticias, NVIDIA 5 días, acciones todo el día), `comun/Config.kt` (POR_DEFECTO); móvil `ui/Casa.kt`.
+
 ## 2026-12-14 (21:45) · v3: más app (tarde-noche, ampliar, animaciones, QR, personas, temas)
 - **Tarde-noche**: desde las 19 h «Cuándo salir» pasa a ser **«Mañana»** (tiempo, ropa, hora de salida, primer evento, recordatorios).
 - **Tocar una tarjeta la abre a pantalla completa**: tiempo (24 h con curva y 7 días), agenda (hoy, mañana, semana,
