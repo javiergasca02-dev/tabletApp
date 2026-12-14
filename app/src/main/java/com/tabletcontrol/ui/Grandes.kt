@@ -344,10 +344,10 @@ fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
         noticias.take(2).forEach { n ->
             Spacer(Modifier.height(5.dp))
             Linea((if (n.nueva) "🆕 " else "") + n.titulo, T.pequeno, C.texto, FontWeight.Medium, maxLineas = 3)
-            if (n.resumen.isNotBlank()) Linea(n.resumen, T.mini, C.suave, maxLineas = 3)
+            // El resumen largo se lee en el móvil; aquí basta el titular
         }
         // Las que se pueden pedir ya, más cerca de casa
-        val abiertas = v.cercanas.filter { it.solicitable }.take(3)
+        val abiertas = v.cercanas.filter { it.solicitable }.take(5)
         if (abiertas.isNotEmpty()) {
             Apartado("🔑 SE PUEDE PEDIR YA", Color(0xFF66BB6A))
             abiertas.forEach { p ->

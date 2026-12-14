@@ -124,7 +124,8 @@ fun PantallaHoy(
             TarjetaMercadoMovil(cfg, datos, ahora, onCartera = { acciones.abrir(Pantalla.CARTERA) }) { acciones.abrir(Pantalla.FINANZAS) }
             TarjetaVivienda(cfg, datos)
             TarjetaAgenda(cfg, datos, ahora, acciones.pedirCalendario)
-            TarjetaEntorno(datos)
+            // Aire y polen solo si lo tienes puesto en las tarjetas del panel
+            if (cfg.modulos.any { com.tabletcontrol.comun.Modulo.de(it) == com.tabletcontrol.comun.Modulo.ENTORNO }) TarjetaEntorno(datos)
             // El estado de la tablet, al final (es lo técnico)
             TarjetaTablet(cfg, tablet, conexion, acciones)
             Spacer(Modifier.height(24.dp))
