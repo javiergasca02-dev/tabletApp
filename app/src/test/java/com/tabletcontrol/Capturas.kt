@@ -95,13 +95,37 @@ object Ejemplo {
             override fun guardarVpoVistas(m: Map<String, Long>) {}
         }
         val vpo = intentar(Seccion<InfoVpo>()) { cargarVpo(cfg, vistas) }
-        val merc = intentar(Seccion<InfoMercados>()) { cargarMercados(cfg).copy(finanzas = finanzas()) }
+        var merc = intentar(Seccion<InfoMercados>()) { cargarMercados(cfg).copy(finanzas = finanzas()) }
+        // Desde GitHub Yahoo no siempre responde: si faltan cotizaciones, se inventan (mismo formato)
+        val m0 = merc.valor
+        if (m0 == null || m0.directo.isEmpty()) merc = Seccion(inventarMercados(cfg, m0).copy(finanzas = finanzas()), null, System.currentTimeMillis())
         PanelEstado(
             config = cfg,
             alarma = EstadoAlarma(proxima = LocalDate.now().plusDays(1).atTime(7, 15).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()),
             datos = Datos(tiempo = tiempo, vpo = vpo, mercados = merc),
             ip = "192.168.1.50"
         )
+    }
+
+    fun inventarMercados(cfg: ConfigPanel, m: InfoMercados?): InfoMercados {
+        val rnd = java.util.Random(7)
+        val inicio = LocalDate.now().atTime(9, 0).atZone(java.time.ZoneId.systemDefault()).toEpochSecond()
+        fun serie(sim: String, nombre: String, previo: Double, deriva: Double, moneda: String): Indice {
+            var p = previo
+            val ts = (0 until 26).map { inicio + it * 300L }
+            val pts = ts.map { p *= 1 + deriva / 26 + rnd.nextGaussian() * 0.002; p }
+            return Indice(sim, nombre, pts.last(), (pts.last() - previo) / previo * 100, pts, previo, moneda, ts)
+        }
+        val directo = mapOf(
+            "NVDA" to serie("NVDA", "NVIDIA", 176.0, 0.018, "USD"),
+            "MSFT" to serie("MSFT", "Microsoft", 470.0, 0.004, "USD"),
+            "ASML" to serie("ASML", "ASML", 690.0, -0.025, "USD"),
+            "SAN.MC" to serie("SAN.MC", "Santander", 4.6, 0.011, "EUR"),
+            "ITX.MC" to serie("ITX.MC", "Inditex", 49.0, -0.008, "EUR"),
+            "GOOGL" to serie("GOOGL", "Alphabet", 168.0, 0.002, "USD")
+        )
+        val eurusd = Indice("EURUSD=X", "Euro/dólar", 1.08, 0.1, listOf(1.079, 1.08), 1.079, "USD")
+        return InfoMercados((m?.indices.orEmpty().filter { it.simbolo != "EURUSD=X" }) + eurusd, null, null, directo, null)
     }
 
     fun finanzas(): ResumenFinanzas {

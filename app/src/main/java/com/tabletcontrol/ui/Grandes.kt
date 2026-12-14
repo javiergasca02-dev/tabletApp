@@ -74,23 +74,23 @@ fun TarjetaRopaGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier =
         if (t == null || plan == null) { Vacio("☁️", if (s.error != null) "No se pudo cargar el tiempo" else "Cargando el tiempo…"); return@Tarjeta }
         // Las prendas, grandes
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            (plan.prendas + plan.extras).forEach { p -> IconoPrenda(p.icono, Color(p.color), 62.dp) }
+            (plan.prendas + plan.extras).forEach { p -> IconoPrenda(p.icono, Color(p.color), 74.dp) }
         }
         Spacer(Modifier.height(8.dp))
-        Linea(plan.resumen, 19.sp, C.texto, FontWeight.SemiBold, maxLineas = 3)
+        Linea(plan.resumen, 21.sp, C.texto, FontWeight.SemiBold, maxLineas = 3)
         plan.consejo?.let { Spacer(Modifier.height(4.dp)); Linea("💡 $it", T.normal, C.amarillo, maxLineas = 3) }
         Spacer(Modifier.height(6.dp))
         plan.tramos.forEach { FilaPunto(C.ropa, it.texto(e.config.umbralLluvia), T.normal, maxLineas = 2) }
         plan.notas.forEach { FilaPunto(C.amarillo, it, T.pequeno, maxLineas = 2) }
-        Separador(8.dp)
+        Spacer(Modifier.weight(1f))
         // Las próximas horas
         val prox = t.casa.horas.filter { !it.t.isBefore(ahora.withMinute(0)) }.filterIndexed { i, _ -> i % 2 == 0 }.drop(1).take(6)
         Row(Modifier.fillMaxWidth().background(C.ropa.copy(alpha = 0.12f), RoundedCornerShape(14.dp)).padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             prox.forEach { x ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${x.t.hour}h", fontSize = T.mini, color = C.suave)
-                    Text(emojiTiempo(x.codigo, esDeNoche(t.casa, x.t)), fontSize = 18.sp)
-                    Text(grados(x.temp), fontSize = T.pequeno, color = C.texto)
+                    Text("${x.t.hour}h", fontSize = T.pequeno, color = C.suave)
+                    Text(emojiTiempo(x.codigo, esDeNoche(t.casa, x.t)), fontSize = 22.sp)
+                    Text(grados(x.temp), fontSize = 15.sp, color = C.texto, fontWeight = FontWeight.Medium)
                     Text(if (x.lluvia >= 30) "${x.lluvia}%" else " ", fontSize = 10.sp, color = C.azul)
                 }
             }
@@ -100,9 +100,9 @@ fun TarjetaRopaGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier =
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             t.casa.dias.filter { it.fecha.isAfter(ahora.toLocalDate()) }.take(4).forEach { d ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(d.fecha.format(DateTimeFormatter.ofPattern("EEE", ES)), fontSize = T.mini, color = C.suave)
-                    Text(emojiTiempo(d.codigo), fontSize = 16.sp)
-                    Text("${grados(d.min)}/${grados(d.max)}", fontSize = 11.sp, color = C.texto)
+                    Text(d.fecha.format(DateTimeFormatter.ofPattern("EEE", ES)), fontSize = T.pequeno, color = C.suave)
+                    Text(emojiTiempo(d.codigo), fontSize = 20.sp)
+                    Text("${grados(d.min)}/${grados(d.max)}", fontSize = 13.sp, color = C.texto)
                 }
             }
         }
@@ -132,7 +132,7 @@ fun TarjetaMercadoGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifie
         if (m == null) { Vacio("📈", if (s.error != null) "Sin datos de mercados ahora" else "Cargando mercados…"); return@Tarjeta }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             // Ancha: dos columnas (lo que importa | tu dinero). Estrecha: todo seguido.
-            if (maxWidth >= 430.dp) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (maxWidth >= 400.dp) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight()) { BloquePendiente(e, m, ahora); BloqueTitulares(e, m) }
                 Column(Modifier.weight(1f).fillMaxHeight()) { BloqueCartera(e, m, ahora) }
             } else Column(Modifier.fillMaxSize()) {

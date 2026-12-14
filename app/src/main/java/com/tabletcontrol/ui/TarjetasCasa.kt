@@ -74,7 +74,7 @@ fun RejillaModulos(e: PanelEstado, casa: EstadoCasa, ahora: LocalDateTime, modif
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         columnas.forEachIndexed { c, col ->
             // En grande, el mercado y la vivienda algo más anchos que la ropa
-            val ancho = if (grande) when (col.first()) { Modulo.FINANZAS -> 1.55f; Modulo.ROPA -> 0.9f; Modulo.VIVIENDA -> 0.95f; else -> 1f } else 1f
+            val ancho = if (grande) when (col.first()) { Modulo.FINANZAS -> 1.75f; Modulo.ROPA -> 0.85f; Modulo.VIVIENDA -> 0.95f; else -> 1f } else 1f
             Column(Modifier.weight(ancho), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 col.forEachIndexed { i, m ->
                     // La primera de cada columna algo más alta; las tarjetas entran una tras otra
