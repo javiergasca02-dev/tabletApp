@@ -1,3 +1,4 @@
+import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -147,7 +148,7 @@ fun com.android.build.api.dsl.VariantDimension.camposFirebase(paquete: String) {
 // ---- Versión developer: tus datos personales salen de datos_personales.properties (en la carpeta del
 // proyecto, NUNCA se sube a GitHub: está en .gitignore). Sin el archivo, la versión dev compila igual, vacía.
 fun com.android.build.api.dsl.VariantDimension.camposPersonales(dev: Boolean) {
-    val p = java.util.Properties()
+    val p = Properties()
     val f = rootProject.file("datos_personales.properties")
     if (dev && f.exists()) f.reader(Charsets.UTF_8).use { p.load(it) }
     fun v(k: String) = (p.getProperty(k) ?: "").trim().replace("\\", "\\\\").replace("\"", "\\\"")
