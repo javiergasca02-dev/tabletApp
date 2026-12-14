@@ -226,6 +226,7 @@ private fun TarjetaTablet(cfg: ConfigPanel, t: JSONObject?, conexion: String, ac
                         )
                     }
                     Hint("Panel ${t.optString("sabor")} ${t.optString("version")} · IP ${t.optString("ip").ifBlank { "—" }}")
+                    t.optString("disparo").takeIf { it.isNotBlank() }?.let { Hint("Análisis de finanzas_app: $it") }
                 }
             }
         }

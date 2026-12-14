@@ -19,6 +19,22 @@ android {
         camposFirebase("com.tabletcontrol.movil")
     }
 
+    // normal = la app de siempre · dev = con tus datos (datos_personales.properties, no se sube a GitHub)
+    flavorDimensions += "edicion"
+    productFlavors {
+        create("normal") {
+            dimension = "edicion"
+            camposPersonales(false)
+        }
+        create("dev") {
+            dimension = "edicion"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            camposFirebase("com.tabletcontrol.movil.dev")
+            camposPersonales(true)
+        }
+    }
+
     buildTypes {
         release {
             optimization {
@@ -80,4 +96,17 @@ fun com.android.build.api.dsl.VariantDimension.camposFirebase(paquete: String) {
     listOf("FB_APP_ID", "FB_API_KEY", "FB_PROJECT_ID", "FB_DB_URL").forEach { k ->
         buildConfigField("String", k, "\"${m[k] ?: ""}\"")
     }
+}
+
+// ---- Versión developer: tus datos personales salen de datos_personales.properties (en la carpeta del
+// proyecto, NUNCA se sube a GitHub: está en .gitignore). Sin el archivo, la versión dev compila igual, vacía.
+fun com.android.build.api.dsl.VariantDimension.camposPersonales(dev: Boolean) {
+    val p = java.util.Properties()
+    val f = rootProject.file("datos_personales.properties")
+    if (dev && f.exists()) f.reader(Charsets.UTF_8).use { p.load(it) }
+    fun v(k: String) = (p.getProperty(k) ?: "").trim().replace("\\", "\\\\").replace("\"", "\\\"")
+    buildConfigField("boolean", "DEV", dev.toString())
+    buildConfigField("String", "DEV_FINANZAS_KEY", "\"${v("FINANZAS_KEY")}\"")
+    buildConfigField("String", "DEV_FINANZAS_REPO", "\"${v("FINANZAS_REPO")}\"")
+    buildConfigField("String", "DEV_GITHUB_TOKEN", "\"${v("GITHUB_TOKEN")}\"")
 }

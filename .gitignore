@@ -19,3 +19,6 @@ local.properties
 
 # Firebase: no subir la configuración al repositorio público
 google-services.json
+
+# Versión developer: tus claves y datos personales, solo en tu ordenador
+datos_personales.properties

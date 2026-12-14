@@ -30,6 +30,7 @@ android {
             buildConfigField("boolean", "V3", "false")
             buildConfigField("int", "PUERTO", "8765")
             camposFirebase("com.tabletcontrol")
+            camposPersonales(false)
             resValue("string", "app_name", "Panel")
         }
         create("v2") {
@@ -40,6 +41,7 @@ android {
             buildConfigField("boolean", "V3", "false")
             buildConfigField("int", "PUERTO", "8766")
             camposFirebase("com.tabletcontrol.v2")
+            camposPersonales(false)
             resValue("string", "app_name", "Panel v2")
         }
         // v3 = "Panel de casa": v2 + tarjetas a elegir, notas de casa, lista de la compra,
@@ -52,7 +54,22 @@ android {
             buildConfigField("boolean", "V3", "true")
             buildConfigField("int", "PUERTO", "8767")
             camposFirebase("com.tabletcontrol.v3")
+            camposPersonales(false)
             resValue("string", "app_name", "Panel de casa")
+        }
+        // dev = la última versión (v3) con TUS datos (datos_personales.properties, que no se sube a GitHub):
+        // clave de finanzas puesta y lanza el análisis de finanzas_app cada 30 min (GitHub casi no lo hace solo).
+        // Se instala aparte (com.tabletcontrol.dev) y escucha en el puerto 8768.
+        create("dev") {
+            dimension = "edicion"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            buildConfigField("boolean", "V2", "true")
+            buildConfigField("boolean", "V3", "true")
+            buildConfigField("int", "PUERTO", "8768")
+            camposFirebase("com.tabletcontrol.dev")
+            camposPersonales(true)
+            resValue("string", "app_name", "Panel dev")
         }
     }
 
@@ -125,4 +142,17 @@ fun com.android.build.api.dsl.VariantDimension.camposFirebase(paquete: String) {
     listOf("FB_APP_ID", "FB_API_KEY", "FB_PROJECT_ID", "FB_DB_URL").forEach { k ->
         buildConfigField("String", k, "\"${m[k] ?: ""}\"")
     }
+}
+
+// ---- Versión developer: tus datos personales salen de datos_personales.properties (en la carpeta del
+// proyecto, NUNCA se sube a GitHub: está en .gitignore). Sin el archivo, la versión dev compila igual, vacía.
+fun com.android.build.api.dsl.VariantDimension.camposPersonales(dev: Boolean) {
+    val p = java.util.Properties()
+    val f = rootProject.file("datos_personales.properties")
+    if (dev && f.exists()) f.reader(Charsets.UTF_8).use { p.load(it) }
+    fun v(k: String) = (p.getProperty(k) ?: "").trim().replace("\\", "\\\\").replace("\"", "\\\"")
+    buildConfigField("boolean", "DEV", dev.toString())
+    buildConfigField("String", "DEV_FINANZAS_KEY", "\"${v("FINANZAS_KEY")}\"")
+    buildConfigField("String", "DEV_FINANZAS_REPO", "\"${v("FINANZAS_REPO")}\"")
+    buildConfigField("String", "DEV_GITHUB_TOKEN", "\"${v("GITHUB_TOKEN")}\"")
 }

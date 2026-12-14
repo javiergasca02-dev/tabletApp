@@ -61,6 +61,12 @@ class PanelServicio : Service() {
         almacen = Almacen(this)
         actualizador = Actualizador(this)
         Casa.iniciar(this)
+        // Versión developer: tus datos (clave de finanzas, repositorio y token de GitHub)
+        if (BuildConfig.DEV) {
+            com.tabletcontrol.comun.Personal.claveFinanzas = BuildConfig.DEV_FINANZAS_KEY
+            com.tabletcontrol.comun.Personal.repoFinanzas = BuildConfig.DEV_FINANZAS_REPO
+            com.tabletcontrol.comun.Personal.tokenGithub = BuildConfig.DEV_GITHUB_TOKEN
+        }
         primerPlano()
 
         // Recuperar lo guardado
@@ -93,6 +99,7 @@ class PanelServicio : Service() {
                 runCatching { actualizador.ciclo() }
                 limpiarCaducados()
                 if (vuelta++ % 5 == 0) publicarEstado()
+                if (BuildConfig.DEV) runCatching { Disparo.quizas(Panel.actual.config) }
                 delay(60_000L)
             }
         }

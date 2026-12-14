@@ -28,6 +28,7 @@ object Protocolo {
     const val PUERTO_V1 = 8765
     const val PUERTO_V2 = 8766
     const val PUERTO_V3 = 8767
+    const val PUERTO_DEV = 8768
 }
 
 /** Estado de la alarma de la tablet, para que el móvil decida si hace sonar el respaldo. */

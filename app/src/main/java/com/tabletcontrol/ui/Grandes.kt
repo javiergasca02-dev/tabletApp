@@ -204,6 +204,14 @@ fun TarjetaMercadoGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifie
             }
         }
         if (f == null) m.errorFinanzas?.let { Separador(4.dp); Linea("⚠️ $it", T.pequeno, C.naranja, maxLineas = 2) }
+        // Cuándo analizó finanzas_app por última vez (noticias, análisis y eventos salen de ahí)
+        f?.generado?.let { g ->
+            val min = runCatching { (System.currentTimeMillis() - java.time.OffsetDateTime.parse(g).toInstant().toEpochMilli()) / 60_000L }.getOrNull()
+            if (min != null && min > 60) {
+                Separador(4.dp)
+                Linea("🕒 Análisis de finanzas_app de hace " + (if (min < 1440) "${min / 60} h" else "${min / 1440} días") + " (precios en directo)", T.mini, if (min > 360) C.naranja else C.tenue)
+            }
+        }
     }
 }
 

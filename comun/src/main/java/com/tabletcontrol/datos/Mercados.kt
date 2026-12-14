@@ -312,8 +312,8 @@ private fun eventos(o: JSONObject, m: JSONObject?): List<EventoMercado> {
 }
 
 private fun finanzas(cfg: ConfigPanel): ResumenFinanzas {
-    val sobre = Http.get("https://raw.githubusercontent.com/${cfg.repoFinanzas}/data/latest.enc.json?t=${System.currentTimeMillis() / 600_000}", 20_000)
-    val o = JSONObject(descifrar(sobre, cfg.claveFinanzas))
+    val sobre = Http.get("https://raw.githubusercontent.com/${com.tabletcontrol.comun.Personal.repo(cfg)}/data/latest.enc.json?t=${System.currentTimeMillis() / 300_000}", 20_000)
+    val o = JSONObject(descifrar(sobre, com.tabletcontrol.comun.Personal.clave(cfg)))
     val m = o.optJSONObject("morning")
     val fondos = o.optJSONObject("funds")?.let { f ->
         f.keys().asSequence().mapNotNull { k ->
@@ -392,7 +392,7 @@ suspend fun comprobarClaveFinanzas(repo: String, clave: String): ClaveFinanzas =
 suspend fun cargarMercados(cfg: ConfigPanel): InfoMercados = withContext(Dispatchers.IO) {
     val indices = INDICES.mapNotNull { (s, n) -> runCatching { indice(s, n) }.getOrNull() }
     var error: String? = null
-    val fin = if (cfg.claveFinanzas.isBlank()) null else try {
+    val fin = if (com.tabletcontrol.comun.Personal.clave(cfg).isBlank()) null else try {
         finanzas(cfg)
     } catch (e: javax.crypto.AEADBadTagException) {
         error = "La clave de finanzas no es correcta"; null

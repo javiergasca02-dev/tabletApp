@@ -42,6 +42,8 @@ object Informe {
             .put("finanzasResumen", fin?.finanzas != null)
             .put("fuentes", fuentes)
             .put("v3", BuildConfig.V3)
+            .put("dev", BuildConfig.DEV)
+            .put("disparo", Disparo.resultado)
             .put("casa", if (BuildConfig.V3) Casa.json() else JSONObject.NULL)
     }
 }

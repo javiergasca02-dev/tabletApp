@@ -372,6 +372,20 @@ fun PantallaFinanzas(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier:
                     modifier = Modifier.padding(top = 6.dp))
             }
             Hint("Se guarda solo en el móvil y en la tablet, nunca en internet.")
+            if (com.tabletcontrol.comun.Personal.claveFinanzas.isNotBlank()) Hint("Versión dev: si dejas la clave vacía se usa la de datos_personales.properties.", Info)
+            if (com.tabletcontrol.comun.Personal.tokenGithub.isNotBlank()) {
+                var lanzando by remember { mutableStateOf("") }
+                OutlinedButton(onClick = {
+                    lanzando = "Lanzando…"
+                    ambito.launch {
+                        val err = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            com.tabletcontrol.comun.Personal.lanzarAnalisis(com.tabletcontrol.comun.Personal.repo(cfg), com.tabletcontrol.comun.Personal.tokenGithub)
+                        }
+                        lanzando = err ?: "✅ Análisis lanzado: en 5-15 min estará al día"
+                    }
+                }, modifier = Modifier.padding(top = 6.dp)) { Text("Analizar ahora (finanzas_app)") }
+                if (lanzando.isNotBlank()) Hint(lanzando)
+            }
         }
         MenuCard("💼", "Mi cartera", "Compras, ventas, lo ganado y el histórico. La tablet lo usa para tu cartera.") { onCartera() }
         SectionCard(title = "Qué verás y cuándo") {

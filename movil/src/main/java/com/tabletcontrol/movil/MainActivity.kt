@@ -71,6 +71,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Firebase (si se compiló con google-services.json) y el código secreto que une móvil y tablet
         Nube.iniciar(this, BuildConfig.FB_API_KEY, BuildConfig.FB_APP_ID, BuildConfig.FB_PROJECT_ID, BuildConfig.FB_DB_URL)
+        if (BuildConfig.DEV) {
+            com.tabletcontrol.comun.Personal.claveFinanzas = BuildConfig.DEV_FINANZAS_KEY
+            com.tabletcontrol.comun.Personal.repoFinanzas = BuildConfig.DEV_FINANZAS_REPO
+            com.tabletcontrol.comun.Personal.tokenGithub = BuildConfig.DEV_GITHUB_TOKEN
+        }
         val alm = AlmacenMovil(this)
         if (alm.config.codigoNube.isBlank()) alm.config = alm.config.copy(codigoNube = Nube.codigoNuevo())
         Respaldo.programar(this)
