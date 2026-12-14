@@ -177,10 +177,17 @@ fun PantallaCasa(
         }
         SectionCard(title = "Marco de fotos", icon = "🖼️",
             subtitle = "Cuando nadie toca la tablet un rato, enseña tus fotos con la hora y el tiempo. Se envían por la wifi de casa.") {
-            casa?.let { Hint("En la tablet hay ${it.optInt("fotos")} fotos (máximo 60; las más antiguas se van quitando).") }
+            Text("Qué fotos enseña", style = MaterialTheme.typography.bodyLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("predefinidas" to "🏞️ Paisajes", "mias" to "📷 Mis fotos", "ambas" to "Las dos").forEach { (id, t) ->
+                    FilterChip(selected = cfg.marcoFuente == id, onClick = { guardar(cfg.copy(marcoFuente = id)) }, label = { Text(t) })
+                }
+            }
+            Hint("Paisajes: la tablet descarga sola unas 24 fotos y cambia algunas cada día. Si eliges «Mis fotos» y no hay ninguna, salen los paisajes.")
+            casa?.let { Hint("En la tablet: ${it.optInt("fotosDef")} paisajes y ${it.optInt("fotos")} fotos tuyas (máximo 60).") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                 Button(enabled = enviando.isEmpty(), onClick = { elegir.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                    Text(enviando.ifEmpty { "Elegir fotos" })
+                    Text(enviando.ifEmpty { "Enviar mis fotos" })
                 }
                 OutlinedButton(onClick = { orden("/fotos/borrar", JSONObject()) }) { Text("Borrar todas") }
             }
