@@ -1,5 +1,20 @@
 # Registro de cambios
 
+## 2026-12-14 (23:30) · Mercado completo en la tablet
+- **Tu cartera**: en el móvil (Configuración → Finanzas → «Tu cartera») pones acciones y lo invertido en €.
+  Solo viaja por la wifi de casa: nunca se sube a la nube ni a GitHub.
+- **Tarjeta del mercado**: valor total, hoy (€ y %) y total respecto a lo invertido (€ y %); tabla de acciones
+  con precio, variación del día, % respecto a lo invertido y total en €; NVIDIA 5 días; **Pendiente**
+  (resultados en los próximos 30 días y agenda del resumen matinal); **Titulares** (tocar para ampliar:
+  por qué importa, fuente, verificación).
+- **Ficha de cada acción** (tocar una fila), como finanzas_app: Resumen (análisis explicado con IA),
+  Gráfico (6 meses con soportes y resistencias, indicadores, patrones y señales), Recomendación (señal, a favor,
+  riesgos, fundamentales) y Noticias ampliables.
+- Archivos: `app/.../ui/Grandes.kt` (TarjetaMercadoGrande, Abierto), `app/.../ui/Detalle.kt` (nuevo),
+  `ui/PanelScreen.kt`, `PanelServicio.kt` (la cartera no se pisa con lo de la nube); `comun/.../datos/Mercados.kt`
+  (AnalisisValor, EventoMercado, noticias completas, divisa, resumenCartera, historico), `comun/Config.kt`
+  (Posicion, cartera, sinDatosPrivados); móvil `MainActivity.kt`, `ui/Ajustes.kt` (PantallaFinanzas).
+
 ## 2026-12-14 (22:30) · v3: tres tarjetas grandes
 - Por defecto el panel lleva **solo 3 tarjetas, en grande** (una columna cada una), con la parte de arriba igual
   (hora, temperatura, alarma y próximas citas):
