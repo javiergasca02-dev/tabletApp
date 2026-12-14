@@ -1,5 +1,18 @@
 # Lo que tienes que hacer tú (Pedro)
 
+## 0. NUEVO (noche del 14 al 15 dic): instalar la versión rediseñada
+1. Android Studio → **File → Sync Project with Gradle Files**.
+2. Borra (o deja, ya está vacío) `app\src\main\java\com\tabletcontrol\MapaVpo.kt`: el mapa ahora vive en `comun`
+   para que el móvil también lo enseñe. Lo he dejado vacío para que compile igual.
+3. Instala: tablet → `app` **devDebug** (o v3Debug) · móvil → `movil` **devDebug** (o normalDebug).
+4. Versión developer: abre `datos_personales.properties` y pega tu **GITHUB_TOKEN** (instrucciones dentro).
+   Sin token funciona igual, pero el análisis de finanzas solo se actualiza cuando GitHub quiere (1-3 veces al día).
+5. (Opcional, 2 min) **Titulares de 5 palabras hechos por la IA** en finanzas_app: aplica el parche
+   `finanzas_app_titular_corto.patch` (está en esta carpeta) a tu repo finanzas_app:
+   `cd finanzas_app` → `git apply ..\tabletControl\finanzas_app_titular_corto.patch` → commit y push.
+   Mientras no lo apliques, el panel recorta él mismo el titular (funciona, pero a veces queda raro).
+6. Mira las capturas de cómo queda: rama **capturas** de GitHub (tabletApp → Code → rama capturas) o en `CAMBIOS.md`.
+
 ## 1. Poner en marcha y probar (lo primero)
 
 ### En el ordenador

@@ -45,12 +45,26 @@ class Capturas {
         val (cfg, datos) = ejemplo
         r.mainClock.autoAdvance = false
         val tablet = JSONObject().put("visto", System.currentTimeMillis() - 30_000).put("bateria", 80).put("configVersion", cfg.version)
-        r.setContent { TemaPanel(oscuro) { PantallaHoy(cfg, datos, false, tablet, "", AccionesHoy({}, {}, {}, {})) } }
+        r.setContent { TemaPanel(oscuro) { androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) { PantallaHoy(cfg, datos, false, tablet, "", AccionesHoy({}, {}, {}, {})) } } }
         esperar(); guardar(nombre)
     }
 
     @Test fun hoyClaro() = hoy("movil_hoy_claro", false)
     @Test fun hoyOscuro() = hoy("movil_hoy_oscuro", true)
+
+    @Test fun cartera() {
+        val (cfg, datos) = ejemplo
+        val conOps = cfg.copy(operaciones = listOf(
+            com.tabletcontrol.comun.Operacion("1", "2025-03-10", "NVDA", "NVIDIA", true, 30.0, 2900.0, ""),
+            com.tabletcontrol.comun.Operacion("2", "2026-06-02", "NVDA", "NVIDIA", false, 5.0, 820.0, ""),
+            com.tabletcontrol.comun.Operacion("3", "2025-09-15", "SAN.MC", "Banco Santander", true, 400.0, 1500.0, "")
+        ))
+        r.mainClock.autoAdvance = false
+        r.setContent { TemaPanel(false) { androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+            com.tabletcontrol.movil.ui.PantallaCartera(conOps, {}, datos, androidx.compose.ui.Modifier)
+        } } }
+        esperar(); guardar("movil_cartera")
+    }
 
     private val ejemplo by lazy { datos() }
 
