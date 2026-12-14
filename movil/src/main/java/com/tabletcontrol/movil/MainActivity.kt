@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -246,7 +247,7 @@ private fun App() {
     Scaffold(Modifier.fillMaxSize(), snackbarHost = { SnackbarHost(avisos) }, bottomBar = {
         androidx.compose.material3.NavigationBar {
             pestanas.forEach { (p, icono, nombre) ->
-                androidx.compose.material3.NavigationBarItem(
+                NavigationBarItem(
                     selected = raiz == p,
                     onClick = { pantalla = p },
                     icon = { androidx.compose.material3.Text(icono, fontSize = 20.sp) },
