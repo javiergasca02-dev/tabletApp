@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import com.tabletcontrol.comun.ConfigPanel
 import com.tabletcontrol.comun.EstadoAlarma
@@ -36,10 +36,17 @@ import java.time.LocalDateTime
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w1024dp-h740dp-land-mdpi")
 class Capturas {
-    @get:Rule val r = createComposeRule()
+    @get:Rule val r = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     private fun guardar(nombre: String) {
-        val b = r.onRoot().captureToImage().asAndroidBitmap()
+        // Se dibuja la vista directamente (captureToImage espera a que todo esté quieto y las animaciones no paran)
+        var bmp: Bitmap? = null
+        r.activity.runOnUiThread {
+            val v = r.activity.window.decorView
+            bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
+        }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        val b = bmp!!
         val dir = File(System.getProperty("capturas.dir") ?: "build/capturas").apply { mkdirs() }
         File(dir, "$nombre.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
