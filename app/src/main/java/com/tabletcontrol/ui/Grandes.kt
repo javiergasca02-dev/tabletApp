@@ -177,7 +177,7 @@ private fun BloquePendiente(e: PanelEstado, m: InfoMercados, ahora: LocalDateTim
     Apartado("⏰ PENDIENTE", C.amarillo, arriba = 0.dp)
     if (lista.isEmpty()) { Linea(if (m.finanzas == null) "Sin tu resumen de finanzas no sé qué viene" else "Nada importante a la vista", T.pequeno, C.tenue, maxLineas = 2); return }
     lista.forEach { p ->
-        val pronto = p.dias != null && p.dias <= 1
+        val pronto = (p.dias ?: 99L) <= 1L
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
             if (p.cuando.isNotBlank()) Text(
                 p.cuando, fontSize = T.mini, color = if (pronto) Color(0xFF1B1300) else C.texto, fontWeight = FontWeight.Bold,
