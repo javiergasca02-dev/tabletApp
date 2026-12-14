@@ -58,12 +58,16 @@ object C {
     val turquesa = Color(0xFF4DD0E1)
 
     // Acento de cada sección
-    val ropa = Color(0xFF4FC3F7)
-    val salida = Color(0xFFFFB74D)
-    val agenda = Color(0xFFB39DDB)
+    val ropa = Color(0xFF29B6F6)
+    val salida = Color(0xFFFF9800)
+    val agenda = Color(0xFF9575CD)
     val cosas = Color(0xFFFFE082)
-    val dinero = Color(0xFF81C784)
-    val aire = Color(0xFF80CBC4)
+    val dinero = Color(0xFF66BB6A)
+    val aire = Color(0xFF4DB6AC)
+    val vivienda = Color(0xFFFF8A65)
+    val notas = Color(0xFFFFD54F)
+    val compra = Color(0xFF9CCC65)
+    val rosa = Color(0xFFF06292)
 }
 
 /** Tamaños de letra (pensados para leerse a un par de metros, sin desplazarse). */
@@ -90,25 +94,51 @@ fun Tarjeta(
     colorDerecha: Color = C.tenue,
     contenido: @Composable ColumnScope.() -> Unit
 ) {
+    val forma = RoundedCornerShape(20.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .background(C.tarjeta, RoundedCornerShape(16.dp))
-            .border(1.dp, C.borde, RoundedCornerShape(16.dp))
+            // Cada tarjeta lleva su color: degradado suave del color de la sección hacia el fondo
+            .background(Brush.linearGradient(listOf(acento.copy(alpha = 0.26f), C.tarjeta.copy(alpha = 0.92f), C.tarjeta.copy(alpha = 0.92f))), forma)
+            .border(1.dp, Brush.linearGradient(listOf(acento.copy(alpha = 0.55f), C.borde)), forma)
             .clipToBounds()
-            .padding(horizontal = 12.dp, vertical = 9.dp)
+            .padding(horizontal = 13.dp, vertical = 10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(22.dp).background(acento.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
-                Text(icono, fontSize = 12.sp)
-            }
-            Spacer(Modifier.width(7.dp))
-            Text(titulo.uppercase(), fontSize = T.titulo, color = acento, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, modifier = Modifier.weight(1f), maxLines = 1)
-            if (derecha.isNotEmpty()) Text(derecha, fontSize = T.mini, color = colorDerecha, maxLines = 1)
+            Box(
+                Modifier.size(28.dp).background(Brush.linearGradient(listOf(acento, acento.copy(alpha = 0.55f))), RoundedCornerShape(9.dp)),
+                contentAlignment = Alignment.Center
+            ) { Text(icono, fontSize = 15.sp) }
+            Spacer(Modifier.width(9.dp))
+            Text(titulo, fontSize = 15.sp, color = C.texto, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+            if (derecha.isNotEmpty()) Text(
+                derecha, fontSize = T.mini, color = colorDerecha, maxLines = 1,
+                modifier = Modifier.background(colorDerecha.copy(alpha = 0.15f), RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 2.dp)
+            )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(7.dp))
         contenido()
     }
+}
+
+/** Estado vacío de una tarjeta: icono grande y una frase amable, centrados. */
+@Composable
+fun Vacio(icono: String, texto: String, sub: String = "") {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(icono, fontSize = 34.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(texto, fontSize = T.normal, color = C.texto, fontWeight = FontWeight.Medium, maxLines = 2)
+        if (sub.isNotBlank()) Text(sub, fontSize = T.pequeno, color = C.suave, maxLines = 2)
+    }
+}
+
+/** Píldora de color con texto. */
+@Composable
+fun Pastilla(texto: String, color: Color, tam: androidx.compose.ui.unit.TextUnit = T.pequeno) {
+    Text(
+        texto, fontSize = tam, color = color, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.background(color.copy(alpha = 0.16f), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 3.dp)
+    )
 }
 
 @Composable

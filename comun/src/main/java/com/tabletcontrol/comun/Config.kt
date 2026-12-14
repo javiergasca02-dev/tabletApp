@@ -129,10 +129,14 @@ enum class Modulo(val id: String, val titulo: String, val emoji: String, val des
     COMPRA("compra", "Lista de la compra", "🛒", "Se tacha en la tablet y se ve en el móvil"),
     TEMPORIZADOR("temporizador", "Temporizadores", "⏲️", "Cocina: 3, 5, 10, 15… minutos con un toque"),
     FINANZAS("finanzas", "Mercados", "📈", "Avance, directo y resumen del día; tus fondos"),
-    ENTORNO("entorno", "Aire y vivienda", "🍃", "Calidad del aire, polen y VPO");
+    ENTORNO("entorno", "Aire y polen", "🍃", "Calidad del aire, NO₂ y polen"),
+    VIVIENDA("vivienda", "Vivienda protegida", "🏠", "VPO abiertas, en tu presupuesto y las más cercanas");
 
     companion object {
-        val POR_DEFECTO = listOf(ROPA, SALIDA, AGENDA, NOTAS, FINANZAS, COMPRA)
+        /** Columnas: [ropa, salida] [mercados, vivienda] [notas, aire]. La agenda va en una barra fina arriba. */
+        val POR_DEFECTO = listOf(ROPA, SALIDA, FINANZAS, VIVIENDA, NOTAS, ENTORNO)
+        /** Lo que venía por defecto antes (para pasar a lo nuevo a quien no lo cambió). */
+        val ANTIGUO = listOf("ropa", "salida", "agenda", "notas", "finanzas", "compra")
         fun de(id: String) = entries.firstOrNull { it.id == id }
     }
 }
@@ -191,7 +195,9 @@ data class ConfigPanel(
     /** Marco de fotos tras estos minutos sin tocar la pantalla (de día). 0 = nunca. */
     val marcoTrasMin: Int = 10,
     /** Segundos que se ve cada foto. */
-    val marcoSeg: Int = 20
+    val marcoSeg: Int = 20,
+    /** Qué fotos: "predefinidas" (paisajes que descarga la tablet), "mias" o "ambas". */
+    val marcoFuente: String = "predefinidas"
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("version", version)
@@ -230,6 +236,7 @@ data class ConfigPanel(
         .put("compra", JSONArray().apply { compra.forEach { put(it.toJson()) } })
         .put("marcoTrasMin", marcoTrasMin)
         .put("marcoSeg", marcoSeg)
+        .put("marcoFuente", marcoFuente)
 
     fun alarmaDe(dia: Int): AlarmaDia = alarmas.firstOrNull { it.dia == dia } ?: AlarmaDia(dia, 7 * 60, false)
 
@@ -285,11 +292,12 @@ data class ConfigPanel(
                 modoNoche = o.optBoolean("modoNoche", d.modoNoche),
                 horaDormirMin = o.optInt("horaDormirMin", d.horaDormirMin),
                 modulos = o.optJSONArray("modulos")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { Modulo.de(it) != null } }
-                    ?.takeIf { it.isNotEmpty() } ?: d.modulos,
+                    ?.takeIf { it.isNotEmpty() && it != Modulo.ANTIGUO } ?: d.modulos,
                 notas = o.optJSONArray("notas").objetos().map { Nota.fromJson(it) },
                 compra = o.optJSONArray("compra").objetos().map { ItemCompra.fromJson(it) },
                 marcoTrasMin = o.optInt("marcoTrasMin", d.marcoTrasMin),
-                marcoSeg = o.optInt("marcoSeg", d.marcoSeg)
+                marcoSeg = o.optInt("marcoSeg", d.marcoSeg),
+                marcoFuente = o.optString("marcoFuente", d.marcoFuente)
             )
         }
 

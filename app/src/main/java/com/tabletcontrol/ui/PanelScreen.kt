@@ -166,10 +166,14 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
 
 @Composable
 private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, onGuia: () -> Unit, onUsarTablet: () -> Unit, casa: com.tabletcontrol.EstadoCasa) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxSize().background(fondoDelDia(ahora.hour)).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Cabecera(e, ahora, ahoraMs, onMenu)
         Spacer(Modifier.height(8.dp))
-        if (BuildConfig.V3) RejillaModulos(e, casa, ahora, Modifier.weight(1f).fillMaxWidth())
+        if (BuildConfig.V3) {
+            BarraAgenda(e, ahora)
+            Spacer(Modifier.height(8.dp))
+            RejillaModulos(e, casa, ahora, Modifier.weight(1f).fillMaxWidth())
+        }
         else Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 TarjetaRopa(e, ahora, Modifier.weight(1.35f))
@@ -188,6 +192,19 @@ private fun PantallaDia(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onM
         BarraInferior(e, ahoraMs, onGuia, onUsarTablet)
     }
 }
+
+/** Color del recuadro del tiempo según el cielo (WMO): sol naranja, nubes gris azulado, lluvia azul, tormenta violeta. */
+private fun colorCielo(codigo: Int, noche: Boolean): Brush = Brush.linearGradient(
+    when {
+        noche && codigo <= 3 -> listOf(Color(0xFF283593), Color(0xFF1A237E))
+        codigo <= 1 -> listOf(Color(0xFFFFA000), Color(0xFFF4511E))
+        codigo <= 3 -> listOf(Color(0xFF5C7A99), Color(0xFF37506B))
+        codigo in 45..48 -> listOf(Color(0xFF78909C), Color(0xFF455A64))
+        codigo in 71..77 || codigo in 85..86 -> listOf(Color(0xFF81D4FA), Color(0xFF4FC3F7))
+        codigo >= 95 -> listOf(Color(0xFF6A1B9A), Color(0xFF311B92))
+        else -> listOf(Color(0xFF1E88E5), Color(0xFF1565C0))
+    }
+)
 
 @Composable
 private fun Cabecera(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit) {
@@ -213,7 +230,7 @@ private fun Cabecera(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu
         val dia = t?.casa?.dia(ahora.toLocalDate())
         if (t != null && h != null) {
             Row(
-                Modifier.background(C.tarjeta, RoundedCornerShape(18.dp)).border(1.dp, C.borde, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
+                Modifier.background(colorCielo(h.codigo, esDeNoche(t.casa, ahora)), RoundedCornerShape(20.dp)).border(1.dp, C.borde, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(emojiTiempo(h.codigo, esDeNoche(t.casa, ahora)), fontSize = 36.sp)

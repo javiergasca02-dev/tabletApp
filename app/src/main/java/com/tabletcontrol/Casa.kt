@@ -57,6 +57,8 @@ data class EstadoCasa(
     val timbre: Temporizador? = null,
     val sonido: SonidoActivo? = null,
     val fotos: Int = 0,
+    /** Fotos predefinidas (paisajes) ya descargadas. */
+    val fotosDef: Int = 0,
     val ultimoToque: Long = System.currentTimeMillis()
 )
 
@@ -81,8 +83,16 @@ object Casa {
                 notasVistas = p.getStringSet("notas_vistas", emptySet())!!.toSet(),
                 compraHechos = p.getStringSet("compra_hechos", emptySet())!!.toSet(),
                 temporizadores = leerTemporizadores(p.getString("temporizadores", "[]")!!),
-                fotos = fotos().size
+                fotos = fotos().size,
+                fotosDef = predefinidas().size
             )
+        }
+        // Fotos predefinidas: se descargan poco a poco y se renuevan unas pocas cada día
+        ambito.launch(Dispatchers.IO) {
+            while (isActive) {
+                runCatching { descargarPredefinidas() }
+                delay(6 * 60 * 60_000L)
+            }
         }
         // Reloj de los temporizadores
         ambito.launch {
@@ -268,6 +278,68 @@ object Casa {
         _estado.update { it.copy(fotos = 0) }
     }
 
+    // ---- Fotos predefinidas: paisajes de Lorem Picsum (fotos libres de Unsplash), guardadas en la tablet
+
+    private val IDS_PAISAJES = listOf(
+        10, 11, 13, 14, 15, 16, 17, 18, 19, 28, 29, 37, 39, 43, 47, 49, 54, 57, 58, 59, 61, 65, 67, 71, 74, 76, 82, 84,
+        87, 92, 95, 100, 101, 103, 104, 106, 110, 112, 116, 117, 118, 120, 122, 124, 127, 128, 129, 134, 135, 136, 137,
+        141, 142, 143, 144, 147, 151, 152, 153, 155, 162, 164, 165, 167, 168, 170, 175, 177, 178, 184, 185, 188, 190, 191
+    )
+    private const val CUANTAS_PREDEFINIDAS = 24
+
+    private fun carpetaDef(): File = File(app.filesDir, "fotos_def").apply { mkdirs() }
+
+    fun predefinidas(): List<File> = carpetaDef().listFiles { f -> f.name.endsWith(".jpg") }?.sortedBy { it.lastModified() } ?: emptyList()
+
+    /** Fotos para el marco según lo elegido en el móvil (si la opción elegida no tiene fotos, usa la otra). */
+    fun fotosMarco(fuente: String): List<File> {
+        val mias = fotos()
+        val def = predefinidas()
+        return when (fuente) {
+            "mias" -> mias.ifEmpty { def }
+            "ambas" -> mias + def
+            else -> def.ifEmpty { mias }
+        }
+    }
+
+    private fun descargarPredefinidas() {
+        val dir = carpetaDef()
+        var tengo = predefinidas()
+        // Cada día se cambian 4 por otras nuevas (las más antiguas se van)
+        val hoyMs = System.currentTimeMillis()
+        val renovar = prefs().getLong("def_renovado", 0L)
+        if (tengo.size >= CUANTAS_PREDEFINIDAS && hoyMs - renovar > 20 * 60 * 60_000L) {
+            tengo.take(4).forEach { it.delete() }
+            prefs().edit().putLong("def_renovado", hoyMs).apply()
+            tengo = predefinidas()
+        }
+        val usados = tengo.map { it.nameWithoutExtension }.toSet()
+        val faltan = IDS_PAISAJES.shuffled().filter { "p$it" !in usados }.take((CUANTAS_PREDEFINIDAS - tengo.size).coerceAtLeast(0))
+        for (id in faltan) {
+            val bytes = runCatching { bajar("https://picsum.photos/id/$id/1280/800.jpg") }.getOrNull() ?: continue
+            if (bytes.size < 5_000) continue
+            File(dir, "p$id.jpg").writeBytes(bytes)
+            _estado.update { it.copy(fotosDef = predefinidas().size) }
+        }
+    }
+
+    private fun bajar(url: String): ByteArray {
+        var u = url
+        repeat(4) {
+            val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+            try {
+                c.connectTimeout = 15_000; c.readTimeout = 30_000
+                c.instanceFollowRedirects = false
+                c.setRequestProperty("User-Agent", "PanelTablet/3")
+                val code = c.responseCode
+                if (code in 300..399) { u = java.net.URL(java.net.URL(u), c.getHeaderField("Location")).toString(); return@repeat }
+                if (code !in 200..299) throw java.io.IOException("HTTP $code")
+                return c.inputStream.use { it.readBytes() }
+            } finally { c.disconnect() }
+        }
+        throw java.io.IOException("Demasiadas redirecciones")
+    }
+
     /** Carga reducida para no llenar la memoria de la tablet (Android 7, 1,5 GB). */
     fun cargar(f: File, maxLado: Int = 1280): Bitmap? = runCatching {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -286,5 +358,6 @@ object Casa {
             .put("temporizadores", JSONArray().apply { e.temporizadores.forEach { put(JSONObject().put("nombre", it.nombre).put("fin", it.fin)) } })
             .put("sonido", e.sonido?.let { JSONObject().put("tipo", it.tipo.id).put("hasta", it.hasta) } ?: JSONObject.NULL)
             .put("fotos", e.fotos)
+            .put("fotosDef", e.fotosDef)
     }
 }

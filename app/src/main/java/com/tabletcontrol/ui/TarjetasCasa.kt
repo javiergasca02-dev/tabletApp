@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tabletcontrol.BuildConfig
 import com.tabletcontrol.Casa
 import com.tabletcontrol.EstadoCasa
 import com.tabletcontrol.PanelEstado
@@ -88,7 +89,8 @@ fun TarjetaModulo(m: Modulo, e: PanelEstado, casa: EstadoCasa, ahora: LocalDateT
         Modulo.AGENDA -> TarjetaAgenda(e, ahora, modifier)
         Modulo.COSAS -> TarjetaCosas(e, ahora, modifier)
         Modulo.FINANZAS -> TarjetaFinanzas(e, ahora, modifier)
-        Modulo.ENTORNO -> TarjetaEntorno(e, modifier)
+        Modulo.ENTORNO -> TarjetaAire(e, modifier)
+        Modulo.VIVIENDA -> TarjetaVivienda(e, modifier)
         Modulo.NOTAS -> TarjetaNotas(e, casa, modifier)
         Modulo.COMPRA -> TarjetaCompra(e, casa, modifier)
         Modulo.TEMPORIZADOR -> TarjetaTemporizador(casa, modifier)
@@ -101,9 +103,9 @@ fun TarjetaModulo(m: Modulo, e: PanelEstado, casa: EstadoCasa, ahora: LocalDateT
 fun TarjetaNotas(e: PanelEstado, casa: EstadoCasa, modifier: Modifier = Modifier) {
     val notas = e.config.notas.sortedByDescending { it.hora }
     val sinLeer = notas.count { it.id !in casa.notasVistas }
-    Tarjeta("Notas de casa", "📝", C.cosas, modifier, derecha = if (sinLeer > 0) "$sinLeer sin leer" else "", colorDerecha = C.naranja) {
+    Tarjeta("Notas de casa", "📝", C.notas, modifier, derecha = if (sinLeer > 0) "$sinLeer sin leer" else "", colorDerecha = C.naranja) {
         if (notas.isEmpty()) {
-            Linea("Escribe una nota desde el móvil y saldrá aquí", T.pequeno, C.tenue, maxLineas = 2)
+            Vacio("📝", "Sin notas", "Escribe una desde el móvil (🏠 Casa)")
             return@Tarjeta
         }
         notas.take(4).forEach { n ->
@@ -133,9 +135,9 @@ fun TarjetaNotas(e: PanelEstado, casa: EstadoCasa, modifier: Modifier = Modifier
 fun TarjetaCompra(e: PanelEstado, casa: EstadoCasa, modifier: Modifier = Modifier) {
     val items = e.config.compra
     val faltan = items.count { it.id !in casa.compraHechos }
-    Tarjeta("Lista de la compra", "🛒", C.verde, modifier, derecha = if (items.isNotEmpty()) "faltan $faltan" else "") {
+    Tarjeta("Lista de la compra", "🛒", C.compra, modifier, derecha = if (items.isNotEmpty()) "faltan $faltan" else "") {
         if (items.isEmpty()) {
-            Linea("La lista está vacía. Añade cosas desde el móvil.", T.pequeno, C.tenue, maxLineas = 2)
+            Vacio("🛒", "La lista está vacía", "Añade cosas desde el móvil")
             return@Tarjeta
         }
         // Lo que falta primero; lo tachado al final
@@ -214,11 +216,12 @@ fun CapaTimbre(nombre: String) {
 
 /** ¿Toca enseñar el marco? De día, con fotos, sin tocar la pantalla un rato. */
 fun tocaMarco(e: PanelEstado, casa: EstadoCasa, ahoraMs: Long, forzado: Boolean): Boolean =
-    casa.fotos > 0 && (forzado || (e.config.marcoTrasMin > 0 && ahoraMs - casa.ultimoToque > e.config.marcoTrasMin * 60_000L))
+    (casa.fotos + casa.fotosDef) > 0 && (forzado || (e.config.marcoTrasMin > 0 && ahoraMs - casa.ultimoToque > e.config.marcoTrasMin * 60_000L))
 
 @Composable
 fun MarcoFotos(e: PanelEstado, ahora: LocalDateTime) {
-    val archivos = remember(Casa.actual.fotos) { Casa.fotos().shuffled() }
+    val casa = Casa.actual
+    val archivos = remember(casa.fotos, casa.fotosDef, e.config.marcoFuente) { Casa.fotosMarco(e.config.marcoFuente).shuffled() }
     var i by remember { mutableIntStateOf(0) }
     var foto by remember { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(archivos) {
@@ -323,6 +326,169 @@ fun SelectorSonido(casa: EstadoCasa, onCerrar: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
                 Text("■ Parar", fontSize = 18.sp, color = C.rojo, modifier = Modifier.clickable { Casa.pararSonido(); onCerrar() }.padding(10.dp))
             }
+        }
+    }
+}
+
+
+// ---------------------------------------------------------------- Fondo con color según la hora
+
+/** Fondo de la pantalla de día: cambia de color con la hora (amanecer, mañana, tarde, anochecer). */
+fun fondoDelDia(hora: Int): Brush = Brush.linearGradient(
+    when (hora) {
+        in 5..8 -> listOf(Color(0xFF0E1B3D), Color(0xFF3B1F52), Color(0xFF5B2A3C))      // amanecer
+        in 9..13 -> listOf(Color(0xFF071E3D), Color(0xFF0D3B66), Color(0xFF0B4F5C))    // mañana
+        in 14..18 -> listOf(Color(0xFF101A3F), Color(0xFF1F3A68), Color(0xFF0E4A55))   // tarde
+        in 19..21 -> listOf(Color(0xFF1A1036), Color(0xFF3A1E5C), Color(0xFF14284A))   // atardecer
+        else -> listOf(Color(0xFF0A0F24), Color(0xFF1B1440), Color(0xFF0A1A2E))        // noche
+    }
+)
+
+// ---------------------------------------------------------------- Agenda en una barra fina
+
+/**
+ * La agenda ocupa poco casi siempre: una línea con lo de hoy (o mañana).
+ * Si en los próximos 7 días hay algo importante (examen, médico, viaje, cumpleaños…), se convierte
+ * en un aviso grande con la cuenta atrás.
+ */
+@Composable
+fun BarraAgenda(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modifier) {
+    val a = e.datos.agenda.valor
+    val hoy = ahora.toLocalDate()
+    val importante = a?.importantes?.firstOrNull { it.todoElDia || it.inicio.isAfter(ahora) }
+    if (importante != null) {
+        val dias = java.time.temporal.ChronoUnit.DAYS.between(hoy, importante.inicio.toLocalDate())
+        val icono = when { importante.esExamen -> "📚"; importante.esCumple -> "🎂"; else -> "⭐" }
+        Row(
+            modifier.fillMaxWidth().height(54.dp)
+                .background(Brush.horizontalGradient(listOf(Color(0xFF7E57C2), Color(0xFFEC407A), Color(0xFFFF7043))), RoundedCornerShape(18.dp))
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(icono, fontSize = 28.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(importante.titulo, fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(
+                    importante.inicio.format(DateTimeFormatter.ofPattern(if (importante.todoElDia) "EEEE d 'de' MMMM" else "EEEE d 'de' MMMM, HH:mm", java.util.Locale.forLanguageTag("es-ES")))
+                        .replaceFirstChar { it.uppercase() } + if (importante.lugar.isNotBlank()) " · ${importante.lugar}" else "",
+                    fontSize = 13.sp, color = Color(0xE6FFFFFF), maxLines = 1
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(when (dias) { 0L -> "HOY"; 1L -> "MAÑANA"; else -> "$dias" }, fontSize = if (dias <= 1) 20.sp else 30.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                if (dias > 1) Text("días", fontSize = 12.sp, color = Color(0xE6FFFFFF))
+            }
+            // Lo siguiente normal, en pequeño
+            ProximoNormal(a, ahora)?.let { (t, c) ->
+                Spacer(Modifier.width(14.dp))
+                Text(t, fontSize = 13.sp, color = Color.White, maxLines = 2, modifier = Modifier.width(190.dp)
+                    .background(Color(0x33000000), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 5.dp))
+            }
+        }
+        return
+    }
+    // Barra fina
+    Row(
+        modifier.fillMaxWidth().height(32.dp).background(Color(0x40000000), RoundedCornerShape(16.dp)).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("📅", fontSize = 15.sp)
+        Spacer(Modifier.width(8.dp))
+        when {
+            a == null -> Linea("Agenda: cargando…", T.pequeno, C.suave)
+            a.sinPermiso -> Linea("Agenda: falta el permiso del calendario (mantén pulsado el reloj → Permisos)", T.pequeno, C.naranja)
+            a.sinCalendarios -> Linea("Agenda: añade tu cuenta de Google en la tablet para ver tus eventos", T.pequeno, C.suave)
+            else -> {
+                val hoyEv = a.hoy.filter { it.todoElDia || it.fin.isAfter(ahora) }
+                val (titulo, lista) = when {
+                    hoyEv.isNotEmpty() -> "Hoy" to hoyEv
+                    a.manana.isNotEmpty() -> "Mañana" to a.manana
+                    a.semana.isNotEmpty() -> "Esta semana" to a.semana.take(3)
+                    else -> "" to emptyList()
+                }
+                if (lista.isEmpty()) Linea("Semana tranquila: nada en la agenda", T.pequeno, C.suave)
+                else {
+                    Pastilla(titulo, C.agenda, T.mini)
+                    Spacer(Modifier.width(8.dp))
+                    lista.take(4).forEachIndexed { i, ev ->
+                        if (i > 0) Text("  ·  ", fontSize = T.pequeno, color = C.tenue)
+                        Box(Modifier.size(7.dp).background(Color(ev.color or 0xFF000000.toInt()), androidx.compose.foundation.shape.CircleShape))
+                        Spacer(Modifier.width(5.dp))
+                        val cuando = when {
+                            ev.todoElDia -> ""
+                            titulo == "Esta semana" -> ev.inicio.format(DateTimeFormatter.ofPattern("EEE HH:mm", java.util.Locale.forLanguageTag("es-ES"))) + " "
+                            else -> ev.inicio.format(HM) + " "
+                        }
+                        Text(cuando + ev.titulo, fontSize = T.pequeno, color = C.texto, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun ProximoNormal(a: com.tabletcontrol.datos.InfoAgenda?, ahora: LocalDateTime): Pair<String, Color>? {
+    a ?: return null
+    val ev = a.hoy.firstOrNull { !it.esImportante && (it.todoElDia || it.fin.isAfter(ahora)) }
+        ?: a.manana.firstOrNull { !it.esImportante } ?: return null
+    val cuando = if (ev.inicio.toLocalDate() == ahora.toLocalDate()) "Hoy" else "Mañana"
+    return "$cuando ${if (ev.todoElDia) "" else ev.inicio.format(HM)} · ${ev.titulo}" to Color(ev.color or 0xFF000000.toInt())
+}
+
+// ---------------------------------------------------------------- Vivienda (VPO)
+
+@Composable
+fun TarjetaVivienda(e: PanelEstado, modifier: Modifier = Modifier) {
+    val v = e.datos.vpo.valor
+    Tarjeta("Vivienda protegida", "🏠", C.vivienda, modifier, derecha = if ((v?.nuevas ?: 0) > 0) "${v!!.nuevas} nuevas" else "", colorDerecha = C.amarillo) {
+        if (v == null) { Vacio("🏠", if (e.datos.vpo.error != null) "Sin datos de VPO ahora" else "Cargando promociones…"); return@Tarjeta }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Pastilla("${v.abiertas} abiertas", C.azul)
+            Pastilla("${v.enPresupuesto} en tu presupuesto", C.verde)
+        }
+        Spacer(Modifier.height(6.dp))
+        v.cercanas.take(3).forEach { p ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Linea(p.nombre, T.normal, C.texto, FontWeight.Medium)
+                    Linea(listOfNotNull(p.zona.ifBlank { null }, String.format(java.util.Locale.forLanguageTag("es"), "%.0f km", p.km),
+                        p.prevista?.let { "prevista $it" } ?: p.estado.ifBlank { null }).joinToString(" · "), T.mini, C.suave)
+                }
+                p.desde?.let { Text(String.format(java.util.Locale.forLanguageTag("es"), "%,.0f €", it), fontSize = T.normal, color = C.vivienda, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+        v.noticias.firstOrNull { it.nueva }?.let { Spacer(Modifier.height(4.dp)); Linea("🆕 ${it.titulo}", T.pequeno, C.amarillo, maxLineas = 2) }
+    }
+}
+
+// ---------------------------------------------------------------- Aire y polen
+
+@Composable
+fun TarjetaAire(e: PanelEstado, modifier: Modifier = Modifier) {
+    val a = e.datos.aire.valor
+    Tarjeta("Aire y polen", "🍃", C.aire, modifier) {
+        if (a == null) { Vacio("🍃", "Cargando la calidad del aire…"); return@Tarjeta }
+        val col = Color(com.tabletcontrol.datos.colorCalidad(a.icaMaxHoy))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(54.dp).background(col.copy(alpha = 0.25f), RoundedCornerShape(16.dp)).border(2.dp, col, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                Text("${a.ica}", fontSize = 22.sp, color = C.texto, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Linea("Aire " + com.tabletcontrol.datos.calidadTexto(a.icaMaxHoy).lowercase(java.util.Locale.forLanguageTag("es")), T.destacado, C.texto, FontWeight.SemiBold)
+                Linea("NO₂ ${a.no2.toInt()} · PM2,5 ${a.pm25.toInt()} µg/m³", T.pequeno, C.suave)
+            }
+        }
+        a.avisoNo2?.let { Spacer(Modifier.height(4.dp)); Linea(it, T.pequeno, C.naranja, maxLineas = 2) }
+        Spacer(Modifier.height(6.dp))
+        val altos = a.polenAlto
+        if (altos.isEmpty()) FilaPunto(C.verde, "Polen bajo hoy", T.normal)
+        else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { altos.take(3).forEach { Pastilla("🌼 ${it.nombre} ${it.nivel}", C.amarillo, T.mini) } }
+        if (BuildConfig.V2) e.datos.luz.valor?.let { l ->
+            Spacer(Modifier.height(4.dp))
+            Linea("💡 Luz " + (l.ahora?.let { String.format(java.util.Locale.forLanguageTag("es"), "%.3f €/kWh", it) } ?: "") + (l.mejorTramo3h?.let { " · barata de $it a ${it + 3} h" } ?: ""), T.pequeno, C.suave)
         }
     }
 }
