@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 2026-12-14 (22:20) · Noche v3 y clave de finanzas
+- **Pantalla de noche (v3, desde las 22:00)**: hora y alarma, sonido para dormir, **qué ponerte mañana en grande**
+  (tiempo de mañana con icono, prendas grandes, resumen, consejo y tramos), **el mercado** y **la vivienda con mapa**.
+  Antes a esa hora salía la pantalla de noche de la v1/v2, sin VPO ni el mercado nuevo.
+- **Clave de finanzas**: se guarda siempre al pulsar «Guardar y comprobar». Si sale «no correcta» porque se acaba
+  de cambiar FINANZAS_KEY, empezará a funcionar sola cuando finanzas_app vuelva a analizar.
+- Archivos: `app/.../ui/Grandes.kt` (TarjetaRopaManana), `ui/PanelScreen.kt` (PantallaNocheV3), móvil `ui/Ajustes.kt` (PantallaFinanzas).
+
 ## 2026-12-14 (00:15) · Seguimiento de la cartera (compras, ventas, ganado e histórico)
 - Móvil → **Mi cartera** (desde Hoy → tarjeta de finanzas o Configuración → Finanzas): apuntas **compras** y
   **ventas** (fecha, acciones, importe total en €, nota). Las ventas se restan de las compras más antiguas
