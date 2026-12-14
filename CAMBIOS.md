@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 2026-12-14 (21:00) · Panel con más color y con aspecto de app
+- **Colores**: el fondo cambia con la hora (amanecer, mañana, tarde, atardecer, noche); cada tarjeta lleva un
+  degradado de su color, un icono en un cuadrado de color y el título más grande; el recuadro del tiempo es
+  naranja con sol, azul con lluvia, violeta con tormenta… (también en v1 y v2).
+- **Agenda en una barra fina** arriba (v3): lo de hoy, de mañana o de la semana. Si en los próximos 7 días
+  hay algo importante (examen, médico, cita, viaje, vuelo, cumpleaños, entrevista…) se convierte en un aviso
+  grande de colores con la cuenta atrás.
+- **Tarjetas por defecto (v3)**: [ropa, salida] [mercados, vivienda] [notas, aire]. Nueva tarjeta
+  **Vivienda protegida** (abiertas, en presupuesto, las más cercanas con precio) y **Aire y polen** aparte.
+  Quien tenía las de antes sin cambiar pasa solo a las nuevas.
+- **Tarjetas vacías bonitas** (icono grande y una frase) en lugar de texto gris.
+- **Marco de fotos**: por defecto **paisajes** que la tablet descarga sola (24, y cambia 4 cada día);
+  en el móvil (🏠 Casa → Marco) eliges **Paisajes / Mis fotos / Las dos**.
+- Archivos: `app/.../ui/Componentes.kt` (Tarjeta, Vacio, Pastilla, colores), `ui/TarjetasCasa.kt`
+  (fondoDelDia, BarraAgenda, TarjetaVivienda, TarjetaAire), `ui/PanelScreen.kt` (PantallaDia, colorCielo),
+  `Casa.kt` (fotos predefinidas); `comun/.../Config.kt` (Modulo, marcoFuente), `datos/Agenda.kt`
+  (semana, esImportante); `movil/.../ui/Casa.kt`.
+
 ## 2026-12-14 (20:20) · Voz del resumen
 - El resumen hablado viene **apagado** (también para quien ya lo tenía: se guarda con otra clave).
 - Si se activa: motor de Google si está, la voz española de más calidad sin internet, más despacio y
