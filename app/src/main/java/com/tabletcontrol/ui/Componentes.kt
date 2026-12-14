@@ -244,7 +244,7 @@ fun colorCambio(pct: Double?): Color = when {
 }
 
 fun signo(pct: Double?): String = if (pct == null) "—" else
-    (if (pct >= 0) "+" else "−") + String.format(java.util.Locale.forLanguageTag("es"), "%.2f", kotlin.math.abs(pct)) + " %"
+    (if (pct >= 0) "+" else "−") + String.format(java.util.Locale.forLanguageTag("es"), "%.2f", kotlin.math.abs(pct)) + "\u00A0%"
 
 /** Fondo de toda la pantalla: degradado muy suave. */
 val fondoPantalla = Brush.verticalGradient(listOf(Color(0xFF0E1218), Color(0xFF090B0E)))

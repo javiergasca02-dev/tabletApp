@@ -115,7 +115,7 @@ fun DetalleValor(simbolo: String, e: PanelEstado, onCerrar: () -> Unit) {
     val sub = listOfNotNull(
         fila?.precio?.let { String.format(ES, "%,.2f %s", it, fila.moneda) },
         fila?.diaPct?.let { "hoy " + signo(it) },
-        fila?.valorEur?.let { String.format(ES, "tienes %,.0f €", it) },
+        fila?.valorEur?.let { String.format(ES, "tienes %,.0f\u00A0€", it) },
         fila?.gananciaPct?.let { "total " + signo(it) + (fila.gananciaEur?.let { g -> String.format(ES, " (%+,.0f €)", g) } ?: "") }
     ).joinToString("  ·  ")
     var pestana by remember(simbolo) { mutableStateOf(0) }
@@ -281,8 +281,8 @@ fun VistaHistorial(e: PanelEstado, onCerrar: () -> Unit) {
     val est = com.tabletcontrol.datos.calcularCartera(e.config.operaciones)
     val r = e.datos.mercados.valor?.let { resumenCartera(e.config, it) }
     var pestana by remember { mutableStateOf(0) }
-    fun eur(v: Double?) = v?.let { String.format(ES, "%,.2f €", it) } ?: "—"
-    fun eurS(v: Double?) = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.2f €", kotlin.math.abs(it)) } ?: "—"
+    fun eur(v: Double?) = v?.let { String.format(ES, "%,.2f\u00A0€", it) } ?: "—"
+    fun eurS(v: Double?) = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.2f\u00A0€", kotlin.math.abs(it)) } ?: "—"
     Marco("Mi cartera", "Sin vender ${eurS(r?.gananciaEur)} · ganado vendiendo ${eurS(est.realizadoTotal)}", onCerrar) {
         Pestanas(listOf("Ventas", "Posiciones", "Operaciones"), pestana) { pestana = it }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {

@@ -399,9 +399,9 @@ private fun TarjetaFinanzas(cfg: ConfigPanel, d: Datos, ahora: LocalDateTime, on
             val r = com.tabletcontrol.datos.resumenCartera(cfg, m)
             val g = com.tabletcontrol.datos.calcularCartera(cfg.operaciones).realizadoEn(ahora.year)
             Etiqueta("Mi cartera")
-            FilaValor("Valor " + (r.valorEur?.let { String.format(ES, "%,.0f €", it) } ?: "—"), r.diaPct, "hoy")
-            FilaValor("Sin vender", r.gananciaPct, r.gananciaEur?.let { String.format(ES, "%+,.0f €", it) })
-            if (g != 0.0) FilaPunto(colorCambio(g), String.format(ES, "Ganado vendiendo en %d: %+,.0f €", ahora.year, g))
+            FilaValor("Valor " + (r.valorEur?.let { String.format(ES, "%,.0f\u00A0€", it) } ?: "—"), r.diaPct, "hoy")
+            FilaValor("Sin vender", r.gananciaPct, r.gananciaEur?.let { String.format(ES, "%+,.0f\u00A0€", it) })
+            if (g != 0.0) FilaPunto(colorCambio(g), String.format(ES, "Ganado vendiendo en %d: %+,.0f\u00A0€", ahora.year, g))
             TextButton(onClick = onCartera) { Text("Ver mi cartera e histórico") }
         }
 
@@ -480,7 +480,7 @@ private fun TarjetaVivienda(cfg: ConfigPanel, d: Datos) {
         v.cercanas.take(4).forEach { p ->
             FilaPunto(if (p.solicitable) Up else Muted, p.nombre,
                 listOfNotNull(p.zona.split(" · ").firstOrNull()?.ifBlank { null }, String.format(ES, "%.0f km", p.km),
-                    p.desde?.let { String.format(ES, "desde %,.0f €", it) }, p.prevista?.let { "prevista $it" } ?: estadoVpo(p.estado, p.solicitable)).joinToString(" · "))
+                    p.desde?.let { String.format(ES, "desde %,.0f\u00A0€", it) }, p.prevista?.let { "prevista $it" } ?: estadoVpo(p.estado, p.solicitable)).joinToString(" · "))
         }
         if (v.noticias.isNotEmpty()) Etiqueta("Novedades")
         v.noticias.take(4).forEach { n -> FilaPunto(if (n.nueva) Warn else Muted, (if (n.nueva) "🆕 " else "") + n.titulo, listOf(fechaCortaVpo(n.fecha), n.zona.split(" · ").last()).filter { it.isNotBlank() }.joinToString(" · ")) }

@@ -343,7 +343,7 @@ fun TarjetaEntorno(e: PanelEstado, modifier: Modifier = Modifier) {
             Separador(4.dp)
             FilaPunto(if (v.nuevas > 0) C.verde else C.tenue, "🏠 ${v.abiertas} VPO abiertas · ${v.enPresupuesto} en tu presupuesto" + if (v.nuevas > 0) " · ${v.nuevas} noticias nuevas" else "", T.pequeno)
             v.cercanas.firstOrNull()?.let { p ->
-                Linea("${p.nombre} · ${String.format(ES, "%.0f", p.km)} km" + (p.desde?.let { " · desde ${String.format(ES, "%,.0f", it)} €" } ?: ""), T.mini, C.suave)
+                Linea("${p.nombre} · ${String.format(ES, "%.0f", p.km)} km" + (p.desde?.let { " · desde ${String.format(ES, "%,.0f", it)}\u00A0€" } ?: ""), T.mini, C.suave)
             }
             v.noticias.firstOrNull { it.nueva }?.let { Linea("🆕 ${it.titulo}", T.mini, C.texto) }
         }

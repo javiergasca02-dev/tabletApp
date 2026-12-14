@@ -437,7 +437,7 @@ fun PantallaPersonal(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier:
             }
         }
         SectionCard(title = "Vivienda", subtitle = "Para marcar las VPO que entran en tu presupuesto") {
-            ValueStepper("Presupuesto", cfg.presupuestoVivienda / 1000, 50..1000, 5, format = { "$it mil €" }) { guardar(cfg.copy(presupuestoVivienda = it * 1000)) }
+            ValueStepper("Presupuesto", cfg.presupuestoVivienda / 1000, 50..1000, 5, format = { "$it mil\u00A0€" }) { guardar(cfg.copy(presupuestoVivienda = it * 1000)) }
         }
     }
 }

@@ -139,10 +139,10 @@ object Abierto {
     var historial by mutableStateOf(false)
 }
 
-private fun signo1(p: Double?): String = p?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%.1f %%", kotlin.math.abs(it)) } ?: "—"
-private fun eur(v: Double?, dec: Int = 0): String = v?.let { String.format(ES, "%,.${dec}f €", it) } ?: "—"
-private fun eurSigno(v: Double?): String = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.0f €", kotlin.math.abs(it)) } ?: "—"
-private fun precioTxt(p: Double?, moneda: String) = p?.let { String.format(ES, "%,.2f", it) + when (moneda) { "USD" -> " $"; "EUR" -> " €"; "" -> ""; else -> " $moneda" } } ?: "—"
+private fun signo1(p: Double?): String = p?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%.1f\u00A0%%", kotlin.math.abs(it)) } ?: "—"
+private fun eur(v: Double?, dec: Int = 0): String = v?.let { String.format(ES, "%,.${dec}f\u00A0€", it) } ?: "—"
+private fun eurSigno(v: Double?): String = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.0f\u00A0€", kotlin.math.abs(it)) } ?: "—"
+private fun precioTxt(p: Double?, moneda: String) = p?.let { String.format(ES, "%,.2f", it) + when (moneda) { "USD" -> " $"; "EUR" -> "\u00A0€"; "" -> ""; else -> " $moneda" } } ?: "—"
 private fun fechaCorta(iso: String): String = runCatching { java.time.LocalDate.parse(iso.take(10)).format(DateTimeFormatter.ofPattern("EEE d MMM", ES)) }.getOrDefault(iso)
 
 @Composable
@@ -262,8 +262,8 @@ private fun BloqueCartera(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime,
         r.filas.sortedByDescending { it.valorEur ?: 0.0 }.take(if (compacto) 4 else 7).forEach { fl ->
             Row(Modifier.fillMaxWidth().clickable { Abierto.valor = fl.simbolo }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Linea(nombreCorto(fl.nombre), T.pequeno, C.texto, maxLineas = 2, modifier = Modifier.weight(1f))
-                Text(signo(fl.diaPct).replace(" %", "%"), fontSize = T.pequeno, color = colorCambio(fl.diaPct), fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
-                Text(fl.gananciaPct?.let { signo(it).replace(" %", "%") } ?: "—", fontSize = T.pequeno, color = colorCambio(fl.gananciaPct), modifier = Modifier.width(56.dp))
+                Text(signo(fl.diaPct).replace("\u00A0%", "%"), fontSize = T.pequeno, color = colorCambio(fl.diaPct), fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
+                Text(fl.gananciaPct?.let { signo(it).replace("\u00A0%", "%") } ?: "—", fontSize = T.pequeno, color = colorCambio(fl.gananciaPct), modifier = Modifier.width(56.dp))
             }
         }
     }
@@ -275,7 +275,7 @@ private fun BloqueCartera(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime,
         fondos.take(if (compacto) 2 else 4).forEach { fo ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Linea(nombreFondo(fo.nombre), T.pequeno, C.texto, maxLineas = 2, modifier = Modifier.weight(1f))
-                Text(signo(fo.cambioPct).replace(" %", "%"), fontSize = T.pequeno, color = colorCambio(fo.cambioPct), fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
+                Text(signo(fo.cambioPct).replace("\u00A0%", "%"), fontSize = T.pequeno, color = colorCambio(fo.cambioPct), fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
             }
         }
     }
@@ -355,7 +355,7 @@ fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
             abiertas.forEach { p ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
                     Linea(p.nombre.substringBefore(" (").trim(), T.pequeno, C.texto, maxLineas = 2, modifier = Modifier.weight(1f))
-                    p.desde?.let { Text("${(it / 1000).toInt()}k €", fontSize = T.pequeno, color = C.verde, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp)) }
+                    p.desde?.let { Text("${(it / 1000).toInt()}k\u00A0€", fontSize = T.pequeno, color = C.verde, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp)) }
                 }
             }
         }

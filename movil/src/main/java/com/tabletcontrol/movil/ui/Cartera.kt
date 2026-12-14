@@ -47,8 +47,8 @@ import java.util.Locale
 import java.util.UUID
 
 private val ES = Locale.forLanguageTag("es-ES")
-private fun eur(v: Double?) = v?.let { String.format(ES, "%,.2f €", it) } ?: "—"
-private fun eurS(v: Double?) = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.2f €", kotlin.math.abs(it)) } ?: "—"
+private fun eur(v: Double?) = v?.let { String.format(ES, "%,.2f\u00A0€", it) } ?: "—"
+private fun eurS(v: Double?) = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.2f\u00A0€", kotlin.math.abs(it)) } ?: "—"
 private fun num(t: String) = t.replace(",", ".").trim().toDoubleOrNull()
 private fun cant(v: Double) = java.math.BigDecimal(v).setScale(4, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 private fun fechaBonita(iso: String) = runCatching { LocalDate.parse(iso).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", ES)) }.getOrDefault(iso.ifBlank { "sin fecha" })
@@ -84,7 +84,7 @@ fun PantallaCartera(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, datos: Dat
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Hint("Ganancia sin vender")
+                    Hint("Si vendieras hoy")
                     Text(eurS(r?.gananciaEur) + (r?.gananciaPct?.let { "  " + signo(it) } ?: ""), style = MaterialTheme.typography.titleMedium, color = colorCambio(r?.gananciaPct))
                 }
                 Column(Modifier.weight(1f)) {
@@ -249,7 +249,7 @@ private fun FormularioOperacion(
                     OutlinedTextField(cantidad, { cantidad = it }, label = { Text("Acciones") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
-                    OutlinedTextField(importe, { importe = it }, label = { Text(if (compra) "Pagado total €" else "Recibido total €") }, singleLine = true,
+                    OutlinedTextField(importe, { importe = it }, label = { Text(if (compra) "Pagado total\u00A0€" else "Recibido total\u00A0€") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
                 }
                 Hint(if (compra) "Con comisiones incluidas (lo que salió de tu cuenta)." else "Ya descontadas las comisiones (lo que entró en tu cuenta).")

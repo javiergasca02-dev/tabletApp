@@ -64,9 +64,9 @@ import java.util.Locale
 // Lo de leer de un vistazo en el móvil: el resumen de arriba, el mercado ordenado como en la tablet y el mapa de VPO.
 
 private val ES = Locale.forLanguageTag("es-ES")
-private fun eur(v: Double) = String.format(ES, "%,.0f €", v)
-private fun eurSigno(v: Double?) = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.0f €", kotlin.math.abs(it)) } ?: "—"
-private fun pct1(p: Double?) = p?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%.1f %%", kotlin.math.abs(it)) } ?: "—"
+private fun eur(v: Double) = String.format(ES, "%,.0f\u00A0€", v)
+private fun eurSigno(v: Double?) = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.0f\u00A0€", kotlin.math.abs(it)) } ?: "—"
+private fun pct1(p: Double?) = p?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%.1f\u00A0%%", kotlin.math.abs(it)) } ?: "—"
 
 /** Una fila grande del resumen: icono, frase y (si se puede tocar) una flecha. */
 @Composable

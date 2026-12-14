@@ -248,7 +248,7 @@ private fun noticia(n: JSONObject): NoticiaMercado = NoticiaMercado(
 )
 
 private fun f2(v: Double?, dec: Int = 2) = v?.let { String.format(java.util.Locale.forLanguageTag("es"), "%.${dec}f", it) } ?: "—"
-private fun pct(v: Double?) = v?.let { (if (it >= 0) "+" else "") + String.format(java.util.Locale.forLanguageTag("es"), "%.1f %%", it) } ?: "—"
+private fun pct(v: Double?) = v?.let { (if (it >= 0) "+" else "") + String.format(java.util.Locale.forLanguageTag("es"), "%.1f\u00A0%%", it) } ?: "—"
 
 private val TITULOS_IA = listOf(
     "titular" to "", "resumen_hoy" to "Hoy", "situacion" to "Situación", "grafico" to "Qué dice el gráfico", "fundamentales" to "Fundamentales",

@@ -280,7 +280,7 @@ fun colorCambio(pct: Double?): Color = when {
 }
 
 fun signo(pct: Double?): String = if (pct == null) "—" else
-    (if (pct >= 0) "+" else "−") + String.format(java.util.Locale.forLanguageTag("es"), "%.2f", kotlin.math.abs(pct)) + " %"
+    (if (pct >= 0) "+" else "−") + String.format(java.util.Locale.forLanguageTag("es"), "%.2f", kotlin.math.abs(pct)) + "\u00A0%"
 
 fun haceMin(ms: Long, ahora: Long = System.currentTimeMillis()): String {
     if (ms <= 0L) return "nunca"

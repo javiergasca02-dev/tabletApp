@@ -210,3 +210,26 @@
   - Con `GITHUB_TOKEN`, la tablet lanza el análisis de finanzas_app cada 30 min (7-23 h; cada 2 h en fin de semana) si el último tiene más de 25 min. El móvil tiene botón «Analizar ahora».
 - La tarjeta de mercado muestra la antigüedad del análisis si pasa de 1 h.
 - Variantes: tablet `v1/v2/v3/devDebug`; móvil ahora `normalDebug` o `devDebug`.
+
+## 15/12 (madrugada) — Rediseño para leer medio dormido (tablet y móvil)
+**Tablet**
+- Las tres tarjetas ya no miden igual: la del **mercado es la más ancha** y va en dos columnas.
+- **Mercado**, en este orden: ⏰ **Pendiente** (lo más importante: hoy/mañana resaltado en amarillo), 📰 **Titulares** (nombre de la acción, qué ha pasado en ≤5 palabras y ▲ bueno / ▼ malo; toca para ampliar), 💼 **Tu cartera** con una frase («Hoy ganas 79 € (+0,6 %)»), lo que vale, lo ganado desde que compraste, **una sola gráfica del día de toda la cartera junta** y cada acción en una fila (hoy y total, sin gráficos). Debajo, los **fondos** (hoy, estimado).
+- Quitado el gráfico de NVIDIA de 5 días (pediste no tener gráficos sueltos de acciones).
+- Nombres cortos: «Inditex» en vez de «Industria de Diseño Textil, S.A.», fondos sin «Index Fund EUR Acc».
+- **Mapa de VPO** menos alto y encuadrado **solo en la zona con viviendas a la venta, nuevas y en obra** (lo de fuera se corta). Las marcas que se pisan se juntan en una con el número (🔑13). Debajo: «Se puede pedir ya» con el precio.
+- **Ningún texto se corta**: si no cabe, sigue en la línea de abajo (y los «%» y «€» no se quedan solos en una línea).
+- Ropa: prendas más grandes (en dos filas si son muchas), horas y días más grandes.
+- Noche: la ropa de mañana trae también **mañana por horas** y lo primero de tu agenda de mañana.
+- Tema claro: amarillos, verdes y rojos más oscuros para que se lean sobre blanco.
+
+**Móvil**
+- **Barra de abajo**: Hoy · Cartera · Casa · Ajustes (se vuelve a cualquier sitio con un toque).
+- Arriba, **«De un vistazo»**: ropa, a qué hora salir, lo que ganas hoy, lo más importante del mercado, VPO nuevas y la alarma. Cada fila lleva a su sitio.
+- Un **aviso** arriba solo si algo va mal (tablet sin señal, clave de finanzas) con botón «Arreglar».
+- Botones rápidos: Encender tablet · Destinos · Recordar.
+- El mercado es igual que en la tablet; los titulares se abren al tocarlos (por qué importa y fuente). Índices plegados.
+- La vivienda trae el **mismo mapa** que la tablet, y estados claros («se puede pedir», «en obra», «ayer», «12 dic»).
+- El estado técnico de la tablet pasa al final.
+
+**Para revisar el diseño sin instalar nada**: cada cambio genera **capturas** automáticas (rama `capturas` del repo; flujo «Capturas»).

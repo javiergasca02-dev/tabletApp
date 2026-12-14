@@ -473,7 +473,7 @@ fun TarjetaVivienda(e: PanelEstado, modifier: Modifier = Modifier) {
                     Linea(listOfNotNull(p.zona.ifBlank { null }, String.format(java.util.Locale.forLanguageTag("es"), "%.0f km", p.km),
                         p.prevista?.let { "prevista $it" } ?: p.estado.ifBlank { null }).joinToString(" · "), T.mini, C.suave)
                 }
-                p.desde?.let { Text(String.format(java.util.Locale.forLanguageTag("es"), "%,.0f €", it), fontSize = T.normal, color = C.vivienda, fontWeight = FontWeight.SemiBold) }
+                p.desde?.let { Text(String.format(java.util.Locale.forLanguageTag("es"), "%,.0f\u00A0€", it), fontSize = T.normal, color = C.vivienda, fontWeight = FontWeight.SemiBold) }
             }
         }
         v.noticias.firstOrNull { it.nueva }?.let { Spacer(Modifier.height(4.dp)); Linea("🆕 ${it.titulo}", T.pequeno, C.amarillo, maxLineas = 2) }

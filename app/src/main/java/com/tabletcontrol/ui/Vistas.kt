@@ -315,7 +315,7 @@ private fun AmpliadaVivienda(e: PanelEstado) {
                 Linea(p.nombre, T.destacado, C.texto, FontWeight.Medium)
                 Linea(listOfNotNull(p.zona.ifBlank { null }, String.format(ES, "%.1f km", p.km), p.prevista?.let { "prevista $it" } ?: p.estado.ifBlank { null }).joinToString(" · "), T.normal, C.suave)
             }
-            p.desde?.let { Text(String.format(ES, "desde %,.0f €", it), fontSize = 16.sp, color = C.vivienda, fontWeight = FontWeight.SemiBold) }
+            p.desde?.let { Text(String.format(ES, "desde %,.0f\u00A0€", it), fontSize = 16.sp, color = C.vivienda, fontWeight = FontWeight.SemiBold) }
         }
     }
     if (v.noticias.isNotEmpty()) Seccion("Novedades")
