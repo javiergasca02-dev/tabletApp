@@ -234,7 +234,7 @@ private fun Seccion(t: String) = Text(t, fontSize = 15.sp, color = C.azul, fontW
 @Composable
 private fun AmpliadaTiempo(e: PanelEstado, ahora: LocalDateTime) {
     val t = e.datos.tiempo.valor ?: run { Vacio("☁️", "Sin datos del tiempo ahora"); return }
-    val plan = planRopa(e.config, t, ahora)
+    val plan = planRopa(e.config, t, ahora) ?: run { Vacio("☁️", "Sin plan de ropa ahora"); return }
     Row(verticalAlignment = Alignment.CenterVertically) {
         (plan.prendas + plan.extras).forEach { IconoPrenda(it.icono, Color(it.color), 56.dp) }
         Spacer(Modifier.width(14.dp))
