@@ -127,3 +127,16 @@ fun com.android.build.api.dsl.VariantDimension.camposPersonales(dev: Boolean) {
     buildConfigField("String", "DEV_FINANZAS_REPO", "\"${v("FINANZAS_REPO")}\"")
     buildConfigField("String", "DEV_GITHUB_TOKEN", "\"${v("GITHUB_TOKEN")}\"")
 }
+
+// ---- Robolectric (capturas): Android de prueba descargado por Gradle (se guarda en caché y se reintenta solo)
+val robolectricSdk: Configuration by configurations.creating
+dependencies { robolectricSdk("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7") }
+val prepararSdkPrueba = tasks.register<Copy>("prepararSdkPrueba") {
+    from(robolectricSdk)
+    into(layout.buildDirectory.dir("robolectric-sdk"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(prepararSdkPrueba)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-sdk").get().asFile.absolutePath)
+}

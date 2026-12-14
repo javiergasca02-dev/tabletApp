@@ -28,7 +28,7 @@ jobs:
           # Robolectric descarga Android de Maven Central; si falla (límite de peticiones), se reintenta
           for i in 1 2 3; do
             ./gradlew :app:testV3DebugUnitTest --tests '*Capturas*' :movil:testNormalDebugUnitTest --tests '*Capturas*' --continue --stacktrace 2>&1 | tee capt.log && break
-            grep -q "Failed to fetch maven artifact" capt.log || break
+            grep -rqs "Failed to fetch" capt.log app/build/test-results movil/build/test-results || break
             sleep 30
           done
       - name: Publicar en rama capturas
