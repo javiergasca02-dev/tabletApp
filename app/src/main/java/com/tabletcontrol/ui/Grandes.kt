@@ -185,16 +185,16 @@ fun nombreAccion(sim: String, e: PanelEstado, m: InfoMercados?): String = com.ta
 private fun BloquePendiente(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime, max: Int = 4) {
     val lista = pendientes(m.finanzas, ahora.toLocalDate(), max)
     Apartado("⏰ PENDIENTE", C.amarillo, arriba = 0.dp)
-    if (lista.isEmpty()) { Linea(if (m.finanzas == null) "Sin tu resumen de finanzas no sé qué viene" else "Nada importante a la vista", T.pequeno, C.tenue, maxLineas = 2); return }
+    if (lista.isEmpty()) { Linea(if (m.finanzas == null) "Sin tu resumen de finanzas no sé qué viene" else "Nada importante a la vista", 13.5.sp, C.tenue, maxLineas = 2); return }
     lista.forEach { p ->
         val pronto = (p.dias ?: 99L) <= 1L
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
             if (p.cuando.isNotBlank()) Text(
                 p.cuando, fontSize = T.mini, color = if (pronto) (if (Tema.claro) Color.White else Color(0xFF1B1300)) else C.texto, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 1.dp).background(if (pronto) C.amarillo else C.tarjeta2, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp)
-            ) else Text(p.icono, fontSize = T.pequeno)
+            ) else Text(p.icono, fontSize = 13.5.sp)
             Spacer(Modifier.width(6.dp))
-            Linea(p.texto, T.pequeno, C.texto, if (pronto) FontWeight.SemiBold else FontWeight.Normal, maxLineas = 3, modifier = Modifier.weight(1f))
+            Linea(p.texto, 13.5.sp, C.texto, if (pronto) FontWeight.SemiBold else FontWeight.Normal, maxLineas = 3, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -213,10 +213,10 @@ private fun BloqueTitulares(e: PanelEstado, m: InfoMercados, max: Int = 5) {
             Modifier.fillMaxWidth().clickable { Abierto.noticia = n.id.ifBlank { n.titulo } }.padding(vertical = 3.dp),
             verticalAlignment = Alignment.Top
         ) {
-            Text(when (efecto) { 1 -> "▲"; -1 -> "▼"; else -> "●" }, fontSize = T.pequeno, color = color, fontWeight = FontWeight.Bold, modifier = Modifier.width(16.dp))
+            Text(when (efecto) { 1 -> "▲"; -1 -> "▼"; else -> "●" }, fontSize = 13.5.sp, color = color, fontWeight = FontWeight.Bold, modifier = Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(quien + (if (n.sinConfirmar) " ⚠️" else ""), fontSize = T.pequeno, color = color, fontWeight = FontWeight.Bold, lineHeight = 14.sp)
-                Linea(tc.que, T.pequeno, C.texto, maxLineas = 2)
+                Text(quien + (if (n.sinConfirmar) " ⚠️" else ""), fontSize = 13.5.sp, color = color, fontWeight = FontWeight.Bold, lineHeight = 14.sp)
+                Linea(tc.que, 13.5.sp, C.texto, maxLineas = 2)
             }
             Text(when (efecto) { 1 -> "bueno"; -1 -> "malo"; else -> "neutro" }, fontSize = T.mini, color = color, modifier = Modifier.padding(start = 4.dp, top = 1.dp))
         }
@@ -232,7 +232,7 @@ private fun BloqueCartera(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime,
         val sube = r.diaEur!! >= 0
         val cerrado = momentoMercado(ahora) != Momento.SESION
         Linea((if (sube) (if (cerrado) "Hoy has ganado " else "Hoy ganas ") else (if (cerrado) "Hoy has perdido " else "Hoy pierdes ")) + eur(kotlin.math.abs(r.diaEur!!)) + " (" + signo(r.diaPct) + ")",
-            17.sp, colorCambio(r.diaPct), FontWeight.SemiBold, maxLineas = 2)
+            19.sp, colorCambio(r.diaPct), FontWeight.SemiBold, maxLineas = 2)
     } else if (r.filas.isNotEmpty()) {
         val media = r.filas.mapNotNull { it.diaPct }.takeIf { it.isNotEmpty() }?.average()
         Linea("Tus acciones hoy, de media: " + signo(media), 16.sp, colorCambio(media), FontWeight.SemiBold, maxLineas = 2)
@@ -310,15 +310,13 @@ fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
         if (v == null) { Vacio("🏠", if (e.datos.vpo.error != null) "Sin datos de VPO ahora" else "Cargando promociones…"); return@Tarjeta }
         val venta = v.puntos.count { MapaVpo.marca(it, v.nuevasPromos) == MapaVpo.Marca.VENTA }
         val obra = v.puntos.count { MapaVpo.marca(it, v.nuevasPromos) == MapaVpo.Marca.OBRAS }
-        // Resumen en una frase
-        Linea(
-            when {
-                v.nuevasPromos.isNotEmpty() -> "🆕 ${v.nuevasPromos.size} " + (if (v.nuevasPromos.size == 1) "promoción nueva" else "promociones nuevas") + " esta semana"
-                venta > 0 -> "Nada nuevo esta semana"
-                else -> "Nada a la venta ahora en tu presupuesto"
-            }, T.normal, if (v.nuevasPromos.isNotEmpty()) C.rojo else C.texto, FontWeight.SemiBold, maxLineas = 2
-        )
-        Spacer(Modifier.height(5.dp))
+        // Solo si hay algo que contar: nuevas esta semana o nada en tu presupuesto
+        val frase = when {
+            v.nuevasPromos.isNotEmpty() -> "🆕 ${v.nuevasPromos.size} " + (if (v.nuevasPromos.size == 1) "promoción nueva" else "promociones nuevas") + " esta semana"
+            venta == 0 -> "Nada a la venta ahora en tu presupuesto"
+            else -> null
+        }
+        frase?.let { Linea(it, T.normal, if (v.nuevasPromos.isNotEmpty()) C.rojo else C.texto, FontWeight.SemiBold, maxLineas = 2); Spacer(Modifier.height(5.dp)) }
         // El mapa: justo la zona donde hay viviendas (lo demás se corta)
         val prop = remember(v.puntos, v.nuevasPromos) { MapaVpo.proporcion(v.puntos, v.nuevasPromos) }
         BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = 300.dp).aspectRatio(1f / prop, matchHeightConstraintsFirst = false).clip(RoundedCornerShape(14.dp))) {
