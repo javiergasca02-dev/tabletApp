@@ -109,20 +109,24 @@ fun PantallaHoy(
         }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp)) {
-            // Accesos grandes, como el inicio de la app de VPO
+            // Solo si algo falla, arriba del todo y con un botón para arreglarlo
+            AvisoProblema(cfg, datos, tablet, acciones.abrir)
+            // Lo esencial en 5 segundos; cada fila lleva a su sitio
+            TarjetaVistazo(cfg, datos, tablet, ahora, acciones.abrir)
+            // Lo que más se usa, a un toque (lo demás, en la barra de abajo)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                BotonGrande("⏰", "Alarma", Info, Modifier.weight(1f)) { acciones.abrir(Pantalla.DESPERTADOR) }
-                BotonGrande("🏠", "Casa", Warn, Modifier.weight(1f)) { acciones.abrir(Pantalla.CASA) }
+                BotonGrande("💡", "Encender tablet", Info, Modifier.weight(1f)) { acciones.orden("despertar") }
                 BotonGrande("🧭", "Destinos", Up, Modifier.weight(1f)) { acciones.abrir(Pantalla.DESTINOS) }
-                BotonGrande("⚙", "Ajustes", Violeta, Modifier.weight(1f)) { acciones.abrir(Pantalla.AJUSTES) }
+                BotonGrande("📌", "Recordar", Violeta, Modifier.weight(1f)) { acciones.abrir(Pantalla.RECORDATORIOS) }
             }
-            TarjetaTablet(cfg, tablet, conexion, acciones)
             TarjetaRopa(cfg, datos, ahora)
             TarjetaSalida(cfg, datos, ahora) { acciones.abrir(Pantalla.DESTINOS) }
-            TarjetaFinanzas(cfg, datos, ahora, onCartera = { acciones.abrir(Pantalla.CARTERA) }) { acciones.abrir(Pantalla.FINANZAS) }
-            TarjetaVivienda(datos)
-            TarjetaEntorno(datos)
+            TarjetaMercadoMovil(cfg, datos, ahora, onCartera = { acciones.abrir(Pantalla.CARTERA) }) { acciones.abrir(Pantalla.FINANZAS) }
+            TarjetaVivienda(cfg, datos)
             TarjetaAgenda(cfg, datos, ahora, acciones.pedirCalendario)
+            TarjetaEntorno(datos)
+            // El estado de la tablet, al final (es lo técnico)
+            TarjetaTablet(cfg, tablet, conexion, acciones)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -427,7 +431,7 @@ private fun FondoBrief(fo: FondoHoy) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Pill((if ((fo.cambioPct ?: 0.0) >= 0) "▲ " else "▼ ") + signo(fo.cambioPct), colorCambio(fo.cambioPct), bold = true)
             Spacer(Modifier.width(8.dp))
-            Text("🏦 " + fo.nombre, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+            Text("🏦 " + fo.nombre, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         }
         if (fo.titular.isNotBlank()) Text(fo.titular, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
         if (!abierto) Hint("Toca para ver por qué")
@@ -446,7 +450,7 @@ private fun FondoBrief(fo: FondoHoy) {
 private fun FilaValor(nombre: String, pct: Double?, nota: String?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(nombre, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            Text(nombre, style = MaterialTheme.typography.bodyMedium)
             if (!nota.isNullOrBlank()) Hint(nota)
         }
         Text(signo(pct), style = MaterialTheme.typography.bodyMedium, color = colorCambio(pct), fontWeight = FontWeight.Medium)
@@ -456,7 +460,7 @@ private fun FilaValor(nombre: String, pct: Double?, nota: String?) {
 @Composable
 private fun FilaValorGrafico(i: Indice) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(i.nombre, style = MaterialTheme.typography.bodyMedium, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(i.nombre, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         MiniGrafico(i.puntos, colorCambio(i.cambioPct), Modifier.width(70.dp).height(22.dp), base = i.cierreAnterior, relleno = false)
         Spacer(Modifier.width(8.dp))
         Text(signo(i.cambioPct), style = MaterialTheme.typography.bodyMedium, color = colorCambio(i.cambioPct), fontWeight = FontWeight.Medium, modifier = Modifier.width(72.dp))
@@ -466,16 +470,12 @@ private fun FilaValorGrafico(i: Indice) {
 // ---------------------------------------------------------------- Vivienda
 
 @Composable
-private fun TarjetaVivienda(d: Datos) {
+private fun TarjetaVivienda(cfg: ConfigPanel, d: Datos) {
     val s = d.vpo
     val v = s.valor
     SectionCard(title = "Vivienda protegida", icon = "🏠", action = { PieSeccion(s) }) {
         if (v == null) { Hint(if (s.error != null) "No se pudieron cargar las promociones." else "Cargando…"); return@SectionCard }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("${v.abiertas} abiertas", Info)
-            Pill("${v.enPresupuesto} en tu presupuesto", Up)
-            if (v.nuevas > 0) Pill("${v.nuevas} nuevas", Warn, bold = true)
-        }
+        MapaVpoMovil(cfg, v)
         if (v.cercanas.isNotEmpty()) Etiqueta("Más cerca de casa")
         v.cercanas.take(4).forEach { p ->
             FilaPunto(if (p.solicitable) Up else Muted, p.nombre,

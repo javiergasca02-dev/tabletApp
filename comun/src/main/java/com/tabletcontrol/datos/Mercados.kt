@@ -574,3 +574,50 @@ fun serieCartera(cfg: ConfigPanel, m: InfoMercados): Pair<List<Double>, Boolean>
     }
     return total.toList() to conCantidad
 }
+
+// ---------------------------------------------------------------- Nombres cortos
+
+/** Nombres por los que se conoce a las empresas más habituales (en vez del nombre legal largo). */
+private val CONOCIDOS = mapOf(
+    "industria de diseño textil" to "Inditex", "banco santander" to "Santander", "banco bilbao vizcaya argentaria" to "BBVA",
+    "alphabet" to "Google", "meta platforms" to "Meta", "taiwan semiconductor manufacturing" to "TSMC",
+    "international business machines" to "IBM", "advanced micro devices" to "AMD", "berkshire hathaway" to "Berkshire",
+    "iberdrola" to "Iberdrola", "telefónica" to "Telefónica", "repsol" to "Repsol", "amadeus it" to "Amadeus"
+)
+
+fun nombreCorto(n: String): String {
+    val base = nombreLimpio(n)
+    return CONOCIDOS.entries.firstOrNull { base.lowercase().startsWith(it.key) }?.value ?: base
+}
+
+/** Nombre de un fondo sin la coletilla (Index Fund EUR Acc, AE-C…). */
+fun nombreFondo(n: String): String = n
+    .replace(Regex("(?i)\\b(index|fund|fondo|fi|eur|usd|acc|dist|inc|hedged|class|clase|ucits|etf)\\b\\.?"), "")
+    .replace(Regex("\\b[A-Z]{1,2}-?[A-Z]?\\b$"), "")
+    .replace(Regex("\\s+"), " ").trim().trimEnd('-', ',', '.').ifBlank { n }
+
+fun nombreLimpio(n: String): String = n
+    .replace(Regex("(?i)[,.]?\\s+(corporation|corp\\.?|incorporated|inc\\.?|holdings?|group|plc|s\\.?a\\.?|n\\.?v\\.?|ag|se|ltd\\.?|co\\.?|class [a-z]|company)\\b\\.?"), "")
+    .replace(Regex("\\s+"), " ").trim().trimEnd(',', '.').ifBlank { n }
+
+
+/** Nombre corto y reconocible de una acción a partir de su símbolo (lo que pusiste, finanzas_app o Yahoo). */
+fun nombreAccion(sim: String, cfg: ConfigPanel, m: InfoMercados?): String {
+    val n = posicionesDe(cfg).firstOrNull { it.simbolo == sim }?.nombre?.takeIf { it.isNotBlank() }
+        ?: m?.finanzas?.analisis?.get(sim)?.nombre
+        ?: m?.finanzas?.valores?.firstOrNull { it.simbolo == sim }?.nombre
+        ?: m?.directo?.get(sim)?.nombre
+        ?: sim
+    return nombreCorto(n)
+}
+
+/** Un titular listo para leer medio dormido: de quién, qué ha pasado (≤5 palabras) y si es bueno o malo. */
+data class TitularCorto(val quien: String, val que: String, val efecto: Int, val noticia: NoticiaMercado)
+
+fun titularesCortos(cfg: ConfigPanel, m: InfoMercados?, max: Int = 5): List<TitularCorto> =
+    m?.finanzas?.noticias.orEmpty().take(max).map { n ->
+        val sim = n.valores.firstOrNull()
+        val quien = sim?.let { nombreAccion(it, cfg, m) } ?: "Mercado"
+        val largo = sim?.let { s -> posicionesDe(cfg).firstOrNull { it.simbolo == s }?.nombre }.orEmpty()
+        TitularCorto(quien, queHaPasado(n, listOf(quien, largo, nombreLimpio(largo)).filter { it.isNotBlank() }), efectoNoticia(n), n)
+    }

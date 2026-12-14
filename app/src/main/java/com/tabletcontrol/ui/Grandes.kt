@@ -48,6 +48,9 @@ import com.tabletcontrol.datos.resumenCartera
 import com.tabletcontrol.datos.texto
 import com.tabletcontrol.datos.InfoMercados
 import com.tabletcontrol.datos.pendientes
+import com.tabletcontrol.datos.nombreCorto
+import com.tabletcontrol.datos.nombreFondo
+import com.tabletcontrol.datos.nombreLimpio
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
@@ -176,38 +179,7 @@ fun Apartado(texto: String, color: Color = C.suave, arriba: androidx.compose.ui.
     Spacer(Modifier.height(3.dp))
 }
 
-/** Nombre corto y reconocible de una acción a partir de su símbolo. */
-fun nombreAccion(sim: String, e: PanelEstado, m: InfoMercados?): String {
-    val n = com.tabletcontrol.datos.posicionesDe(e.config).firstOrNull { it.simbolo == sim }?.nombre?.takeIf { it.isNotBlank() }
-        ?: m?.finanzas?.analisis?.get(sim)?.nombre
-        ?: m?.finanzas?.valores?.firstOrNull { it.simbolo == sim }?.nombre
-        ?: m?.directo?.get(sim)?.nombre
-        ?: sim
-    return nombreCorto(n)
-}
-
-/** Nombres por los que se conoce a las empresas más habituales (en vez del nombre legal largo). */
-private val CONOCIDOS = mapOf(
-    "industria de diseño textil" to "Inditex", "banco santander" to "Santander", "banco bilbao vizcaya argentaria" to "BBVA",
-    "alphabet" to "Google", "meta platforms" to "Meta", "taiwan semiconductor manufacturing" to "TSMC",
-    "international business machines" to "IBM", "advanced micro devices" to "AMD", "berkshire hathaway" to "Berkshire",
-    "iberdrola" to "Iberdrola", "telefónica" to "Telefónica", "repsol" to "Repsol", "amadeus it" to "Amadeus"
-)
-
-fun nombreCorto(n: String): String {
-    val base = nombreLimpio(n)
-    return CONOCIDOS.entries.firstOrNull { base.lowercase().startsWith(it.key) }?.value ?: base
-}
-
-/** Nombre de un fondo sin la coletilla (Index Fund EUR Acc, AE-C…). */
-fun nombreFondo(n: String): String = n
-    .replace(Regex("(?i)\\b(index|fund|fondo|fi|eur|usd|acc|dist|inc|hedged|class|clase|ucits|etf)\\b\\.?"), "")
-    .replace(Regex("\\b[A-Z]{1,2}-?[A-Z]?\\b$"), "")
-    .replace(Regex("\\s+"), " ").trim().trimEnd('-', ',', '.').ifBlank { n }
-
-private fun nombreLimpio(n: String): String = n
-    .replace(Regex("(?i)[,.]?\\s+(corporation|corp\\.?|incorporated|inc\\.?|holdings?|group|plc|s\\.?a\\.?|n\\.?v\\.?|ag|se|ltd\\.?|co\\.?|class [a-z]|company)\\b\\.?"), "")
-    .replace(Regex("\\s+"), " ").trim().trimEnd(',', '.').ifBlank { n }
+fun nombreAccion(sim: String, e: PanelEstado, m: InfoMercados?): String = com.tabletcontrol.datos.nombreAccion(sim, e.config, m)
 
 @Composable
 private fun BloquePendiente(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime, max: Int = 4) {
@@ -232,10 +204,10 @@ private fun BloqueTitulares(e: PanelEstado, m: InfoMercados, max: Int = 5) {
     val noticias = m.finanzas?.noticias.orEmpty()
     if (noticias.isEmpty()) return
     Apartado("📰 TITULARES · toca para ampliar")
-    noticias.take(max).forEach { n ->
-        val efecto = com.tabletcontrol.datos.efectoNoticia(n)
-        val quien = n.valores.firstOrNull()?.let { nombreAccion(it, e, m) } ?: "Mercado"
-        val nombreLargo = n.valores.firstOrNull()?.let { sim -> com.tabletcontrol.datos.posicionesDe(e.config).firstOrNull { it.simbolo == sim }?.nombre }.orEmpty()
+    com.tabletcontrol.datos.titularesCortos(e.config, m, max).forEach { tc ->
+        val n = tc.noticia
+        val efecto = tc.efecto
+        val quien = tc.quien
         val color = when (efecto) { 1 -> C.verde; -1 -> C.rojo; else -> C.suave }
         Row(
             Modifier.fillMaxWidth().clickable { Abierto.noticia = n.id.ifBlank { n.titulo } }.padding(vertical = 3.dp),
@@ -244,7 +216,7 @@ private fun BloqueTitulares(e: PanelEstado, m: InfoMercados, max: Int = 5) {
             Text(when (efecto) { 1 -> "▲"; -1 -> "▼"; else -> "●" }, fontSize = T.pequeno, color = color, fontWeight = FontWeight.Bold, modifier = Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(quien + (if (n.sinConfirmar) " ⚠️" else ""), fontSize = T.pequeno, color = color, fontWeight = FontWeight.Bold, lineHeight = 14.sp)
-                Linea(com.tabletcontrol.datos.queHaPasado(n, listOf(quien, nombreLargo, nombreLimpio(nombreLargo)).filter { it.isNotBlank() }), T.pequeno, C.texto, maxLineas = 2)
+                Linea(tc.que, T.pequeno, C.texto, maxLineas = 2)
             }
             Text(when (efecto) { 1 -> "bueno"; -1 -> "malo"; else -> "neutro" }, fontSize = T.mini, color = color, modifier = Modifier.padding(start = 4.dp, top = 1.dp))
         }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -235,10 +236,10 @@ fun FilaPunto(color: Color, texto: String, sub: String? = null, maxLines: Int = 
 /** Botón grande de color, como el inicio de la app de VPO. */
 @Composable
 fun BotonGrande(icono: String, texto: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, color = color.copy(alpha = 0.16f), modifier = modifier.height(74.dp)) {
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, color = color.copy(alpha = 0.16f), modifier = modifier.heightIn(min = 74.dp)) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(icono, style = MaterialTheme.typography.titleLarge)
-            Text(texto, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            Text(texto, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

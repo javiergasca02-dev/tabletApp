@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -234,7 +235,26 @@ private fun App() {
 
     BackHandler(enabled = pantalla.padre != null) { pantalla = pantalla.padre ?: Pantalla.HOY }
 
-    Scaffold(Modifier.fillMaxSize(), snackbarHost = { SnackbarHost(avisos) }) { pad ->
+    // Barra de abajo con lo principal (como cualquier app): siempre se sabe dónde estás y se vuelve con un toque
+    val pestanas = listOf(
+        Triple(Pantalla.HOY, "☀️", "Hoy"), Triple(Pantalla.CARTERA, "💼", "Cartera"),
+        Triple(Pantalla.CASA, "🏡", "Casa"), Triple(Pantalla.AJUSTES, "⚙️", "Ajustes")
+    )
+    val raiz = pestanas.firstOrNull { it.first == pantalla }?.first
+        ?: generateSequence(pantalla) { it.padre }.firstOrNull { p -> pestanas.any { it.first == p } && p != Pantalla.HOY }
+        ?: Pantalla.HOY
+    Scaffold(Modifier.fillMaxSize(), snackbarHost = { SnackbarHost(avisos) }, bottomBar = {
+        androidx.compose.material3.NavigationBar {
+            pestanas.forEach { (p, icono, nombre) ->
+                androidx.compose.material3.NavigationBarItem(
+                    selected = raiz == p,
+                    onClick = { pantalla = p },
+                    icon = { androidx.compose.material3.Text(icono, fontSize = 20.sp) },
+                    label = { androidx.compose.material3.Text(nombre) }
+                )
+            }
+        }
+    }) { pad ->
         Column(Modifier.padding(pad)) {
             val atras = { pantalla = pantalla.padre ?: Pantalla.HOY }
             if (pantalla != Pantalla.HOY) {

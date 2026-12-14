@@ -49,6 +49,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
         isCoreLibraryDesugaringEnabled = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("capturas.dir", rootProject.file("capturas").absolutePath)
+                it.maxHeapSize = "3g"
+            }
+        }
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -70,6 +79,13 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    // Capturas de pantalla automáticas (tools/capturas.sh)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
 // ---- Firebase: lee google-services.json (si existe) y pasa sus datos a BuildConfig ----
