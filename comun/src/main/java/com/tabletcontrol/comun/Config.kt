@@ -113,6 +113,23 @@ data class Posicion(val simbolo: String, val nombre: String, val cantidad: Doubl
     }
 }
 
+/**
+ * Una compra o venta. [importeEur]: en una compra, lo que pagaste en total (con comisiones);
+ * en una venta, lo que recibiste en total (ya descontadas las comisiones). Solo por la wifi de casa.
+ */
+data class Operacion(
+    val id: String, val fecha: String, val simbolo: String, val nombre: String,
+    val compra: Boolean, val cantidad: Double, val importeEur: Double, val nota: String = ""
+) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("fecha", fecha).put("simbolo", simbolo).put("nombre", nombre)
+        .put("compra", compra).put("cantidad", cantidad).put("importeEur", importeEur).put("nota", nota)
+
+    companion object {
+        fun fromJson(o: JSONObject) = Operacion(o.optString("id"), o.optString("fecha"), o.optString("simbolo"), o.optString("nombre"),
+            o.optBoolean("compra", true), o.optDouble("cantidad", 0.0), o.optDouble("importeEur", 0.0), o.optString("nota"))
+    }
+}
+
 /** v3 · Una persona de la casa: firma las notas, se le pueden dejar notas y tiene su color. */
 data class Persona(val id: String, val nombre: String, val emoji: String = "🙂", val color: Int = 0) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("nombre", nombre).put("emoji", emoji).put("color", color)
@@ -232,10 +249,12 @@ data class ConfigPanel(
     /** Personas de la casa (v3). */
     val personas: List<Persona> = emptyList(),
     /** Tu cartera (cantidad e invertido). No se sube a la nube: ver [sinDatosPrivados]. */
-    val cartera: List<Posicion> = emptyList()
+    val cartera: List<Posicion> = emptyList(),
+    /** Tus compras y ventas (seguimiento de la cartera). Tampoco sube a la nube. */
+    val operaciones: List<Operacion> = emptyList()
 ) {
-    /** Lo que se guarda en la nube: todo menos la cartera. */
-    fun sinDatosPrivados(): ConfigPanel = copy(cartera = emptyList())
+    /** Lo que se guarda en la nube: todo menos la cartera y las operaciones. */
+    fun sinDatosPrivados(): ConfigPanel = copy(cartera = emptyList(), operaciones = emptyList())
 
     fun toJson(): JSONObject = JSONObject()
         .put("version", version)
@@ -279,6 +298,7 @@ data class ConfigPanel(
         .put("paleta", paleta)
         .put("personas", JSONArray().apply { personas.forEach { put(it.toJson()) } })
         .put("cartera", JSONArray().apply { cartera.forEach { put(it.toJson()) } })
+        .put("operaciones", JSONArray().apply { operaciones.forEach { put(it.toJson()) } })
 
     fun alarmaDe(dia: Int): AlarmaDia = alarmas.firstOrNull { it.dia == dia } ?: AlarmaDia(dia, 7 * 60, false)
 
@@ -343,7 +363,8 @@ data class ConfigPanel(
                 tema = o.optString("tema", d.tema),
                 paleta = o.optString("paleta", d.paleta),
                 personas = o.optJSONArray("personas").objetos().map { Persona.fromJson(it) },
-                cartera = o.optJSONArray("cartera").objetos().map { Posicion.fromJson(it) }.filter { it.simbolo.isNotBlank() }
+                cartera = o.optJSONArray("cartera").objetos().map { Posicion.fromJson(it) }.filter { it.simbolo.isNotBlank() },
+                operaciones = o.optJSONArray("operaciones").objetos().map { Operacion.fromJson(it) }.filter { it.simbolo.isNotBlank() }
             )
         }
 

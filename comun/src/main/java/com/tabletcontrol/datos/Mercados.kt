@@ -401,7 +401,8 @@ suspend fun cargarMercados(cfg: ConfigPanel): InfoMercados = withContext(Dispatc
     }
     // Tus valores a lo largo del día (la sesión de hoy, o la última si está cerrado), máximo 10 para no tardar.
     // Si has puesto tu cartera en el móvil, son esas; si no, las de finanzas_app.
-    val lista = if (cfg.cartera.isNotEmpty()) cfg.cartera.map { it.simbolo to it.nombre } else fin?.valores?.map { it.simbolo to it.nombre }.orEmpty()
+    val cartera = posicionesDe(cfg)
+    val lista = if (cartera.isNotEmpty()) cartera.map { it.simbolo to it.nombre } else fin?.valores?.map { it.simbolo to it.nombre }.orEmpty()
     val directo = lista.take(10).mapNotNull { (s, n) -> runCatching { indice(s, n) }.getOrNull()?.let { s to it } }.toMap()
     val nvda = runCatching { indice("NVDA", "NVIDIA", "5d", "30m") }.getOrNull()
     if (indices.isEmpty() && fin == null) error("Sin datos de mercados")
@@ -442,8 +443,9 @@ fun aEuros(precio: Double, moneda: String, eurUsd: Double?): Double? = when (mon
 
 fun resumenCartera(cfg: ConfigPanel, m: InfoMercados): ResumenCartera {
     val eurUsd = m.indices.firstOrNull { it.simbolo == "EURUSD=X" }?.precio
-    val posiciones = cfg.cartera.associateBy { it.simbolo }
-    val simbolos = if (cfg.cartera.isNotEmpty()) cfg.cartera.map { it.simbolo } else m.directo.keys.toList()
+    val cartera = posicionesDe(cfg)
+    val posiciones = cartera.associateBy { it.simbolo }
+    val simbolos = if (cartera.isNotEmpty()) cartera.map { it.simbolo } else m.directo.keys.toList()
     val filas = simbolos.mapNotNull { s ->
         val i = m.directo[s]
         val p = posiciones[s]

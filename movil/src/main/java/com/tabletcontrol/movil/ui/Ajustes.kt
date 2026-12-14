@@ -87,6 +87,7 @@ enum class Pantalla(val titulo: String, val padre: Pantalla?) {
     ROPA("Ropa", AJUSTES),
     PANTALLA_TABLET("Pantalla de la tablet", AJUSTES),
     FINANZAS("Finanzas", AJUSTES),
+    CARTERA("Mi cartera", HOY),
     PERSONAL("Personal", AJUSTES),
     LLAMADAS("Llamadas y permisos", AJUSTES),
     V2("Opciones de la versión 2", AJUSTES),
@@ -337,7 +338,7 @@ fun PantallaPantallaTablet(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, mod
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun PantallaFinanzas(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier: Modifier = Modifier) {
+fun PantallaFinanzas(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier: Modifier = Modifier, onCartera: () -> Unit = {}) {
     var clave by remember(cfg.claveFinanzas) { mutableStateOf(cfg.claveFinanzas) }
     var repo by remember(cfg.repoFinanzas) { mutableStateOf(cfg.repoFinanzas) }
     var comprobando by remember { mutableStateOf(false) }
@@ -369,46 +370,7 @@ fun PantallaFinanzas(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier:
             }
             Hint("Se guarda solo en el móvil y en la tablet, nunca en internet.")
         }
-        // ---- Tu cartera: para ver en la tablet cuánto ganas respecto a lo invertido
-        val sugeridas = com.tabletcontrol.movil.DatosMovil.datos.value.mercados.valor?.finanzas?.valores.orEmpty()
-        var sim by remember { mutableStateOf("") }
-        var nom by remember { mutableStateOf("") }
-        var cant by remember { mutableStateOf("") }
-        var inv by remember { mutableStateOf("") }
-        fun num(t: String) = t.replace(",", ".").trim().toDoubleOrNull()
-        SectionCard(title = "Tu cartera (para la tablet)", icon = "💼",
-            subtitle = "Pon cuántas acciones tienes y cuánto pagaste en total (€, con comisiones). La tablet calcula el valor, cuánto ganas o pierdes y lo del día. Solo se guarda en el móvil y la tablet: viaja por la wifi de casa, nunca a internet.") {
-            cfg.cartera.forEach { p ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${p.nombre.ifBlank { p.simbolo }} (${p.simbolo})", style = MaterialTheme.typography.bodyLarge)
-                        Hint(String.format(java.util.Locale.forLanguageTag("es"), "%s acciones · invertido %,.2f €", p.cantidad.toBigDecimal().stripTrailingZeros().toPlainString(), p.invertidoEur))
-                    }
-                    TextButton(onClick = { sim = p.simbolo; nom = p.nombre; cant = p.cantidad.toBigDecimal().stripTrailingZeros().toPlainString(); inv = p.invertidoEur.toString() }) { Text("Editar") }
-                    TextButton(onClick = { guardar(cfg.copy(cartera = cfg.cartera.filter { it.simbolo != p.simbolo })) }) { Text("✕") }
-                }
-            }
-            val sinPoner = sugeridas.filter { v -> cfg.cartera.none { it.simbolo == v.simbolo } }
-            if (sinPoner.isNotEmpty()) {
-                Hint("De tu finanzas_app:")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    sinPoner.forEach { v -> androidx.compose.material3.FilterChip(selected = sim == v.simbolo, onClick = { sim = v.simbolo; nom = v.nombre }, label = { Text(v.nombre.take(18)) }) }
-                }
-            }
-            OutlinedTextField(sim, { sim = it.uppercase().trim() }, label = { Text("Símbolo (como en Yahoo: NVDA, SAN.MC…)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(Modifier.padding(top = 6.dp)) {
-                OutlinedTextField(cant, { cant = it }, label = { Text("Acciones") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                OutlinedTextField(inv, { inv = it }, label = { Text("Invertido total €") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-            }
-            Button(enabled = sim.isNotBlank() && num(cant) != null && num(inv) != null, onClick = {
-                val p = com.tabletcontrol.comun.Posicion(sim, nom.ifBlank { sim }, num(cant)!!, num(inv)!!)
-                guardar(cfg.copy(cartera = cfg.cartera.filter { it.simbolo != sim } + p))
-                sim = ""; nom = ""; cant = ""; inv = ""
-            }, modifier = Modifier.padding(top = 8.dp)) { Text("Guardar acción") }
-        }
+        MenuCard("💼", "Mi cartera", "Compras, ventas, lo ganado y el histórico. La tablet lo usa para tu cartera.") { onCartera() }
         SectionCard(title = "Qué verás y cuándo") {
             FilaPunto(Info, "5:00–9:00 · Avance de la mañana", "Futuros, lo que ha pasado por la noche y tus acciones antes de abrir")
             FilaPunto(Up, "9:00–22:15 · Mercado en directo", "Europa por la mañana, S&P 500 desde las 15:30 y tus acciones con gráfico")

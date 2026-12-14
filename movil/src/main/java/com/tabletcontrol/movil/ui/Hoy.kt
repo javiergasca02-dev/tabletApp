@@ -119,7 +119,7 @@ fun PantallaHoy(
             TarjetaTablet(cfg, tablet, conexion, acciones)
             TarjetaRopa(cfg, datos, ahora)
             TarjetaSalida(cfg, datos, ahora) { acciones.abrir(Pantalla.DESTINOS) }
-            TarjetaFinanzas(cfg, datos, ahora) { acciones.abrir(Pantalla.FINANZAS) }
+            TarjetaFinanzas(cfg, datos, ahora, onCartera = { acciones.abrir(Pantalla.CARTERA) }) { acciones.abrir(Pantalla.FINANZAS) }
             TarjetaVivienda(datos)
             TarjetaEntorno(datos)
             TarjetaAgenda(cfg, datos, ahora, acciones.pedirCalendario)
@@ -331,7 +331,7 @@ private fun TarjetaSalida(cfg: ConfigPanel, d: Datos, ahora: LocalDateTime, onDe
 // ---------------------------------------------------------------- Finanzas (lógica de la tablet y finanzas_app)
 
 @Composable
-private fun TarjetaFinanzas(cfg: ConfigPanel, d: Datos, ahora: LocalDateTime, onAjustes: () -> Unit) {
+private fun TarjetaFinanzas(cfg: ConfigPanel, d: Datos, ahora: LocalDateTime, onCartera: () -> Unit = {}, onAjustes: () -> Unit) {
     val s = d.mercados
     val m = s.valor
     val momento = momentoMercado(ahora)
@@ -387,6 +387,17 @@ private fun TarjetaFinanzas(cfg: ConfigPanel, d: Datos, ahora: LocalDateTime, on
                     FilaPunto(Warn, "📅 ${v.nombre} presenta resultados ${if (v.resultados == manana) "mañana" else "hoy"}")
                 }
             }
+        }
+
+        // Mi cartera: sin vender y lo ganado vendiendo este año
+        if (cfg.operaciones.isNotEmpty() || cfg.cartera.isNotEmpty()) {
+            val r = com.tabletcontrol.datos.resumenCartera(cfg, m)
+            val g = com.tabletcontrol.datos.calcularCartera(cfg.operaciones).realizadoEn(ahora.year)
+            Etiqueta("Mi cartera")
+            FilaValor("Valor " + (r.valorEur?.let { String.format(ES, "%,.0f €", it) } ?: "—"), r.diaPct, "hoy")
+            FilaValor("Sin vender", r.gananciaPct, r.gananciaEur?.let { String.format(ES, "%+,.0f €", it) })
+            if (g != 0.0) FilaPunto(colorCambio(g), String.format(ES, "Ganado vendiendo en %d: %+,.0f €", ahora.year, g))
+            TextButton(onClick = onCartera) { Text("Ver mi cartera e histórico") }
         }
 
         // Índices

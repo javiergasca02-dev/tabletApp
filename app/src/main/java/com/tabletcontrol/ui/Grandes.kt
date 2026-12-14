@@ -107,6 +107,7 @@ fun TarjetaRopaGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier =
 object Abierto {
     var valor by mutableStateOf<String?>(null)
     var noticia by mutableStateOf<String?>(null)
+    var historial by mutableStateOf(false)
 }
 
 private fun eur(v: Double?, dec: Int = 0): String = v?.let { String.format(ES, "%,.${dec}f €", it) } ?: "—"
@@ -132,6 +133,16 @@ fun TarjetaMercadoGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifie
                 Cifra("Valor", eur(r.valorEur), C.texto, Modifier.weight(1f))
                 Cifra("Hoy", eurSigno(r.diaEur) + "\n" + signo(r.diaPct), colorCambio(r.diaPct), Modifier.weight(1f))
                 Cifra("Total", eurSigno(r.gananciaEur) + "\n" + signo(r.gananciaPct), colorCambio(r.gananciaPct), Modifier.weight(1f))
+            }
+        }
+        // Lo ganado vendiendo este año (toca para ver el histórico)
+        if (e.config.operaciones.isNotEmpty()) {
+            val g = com.tabletcontrol.datos.calcularCartera(e.config.operaciones).realizadoEn(ahora.year)
+            Row(Modifier.fillMaxWidth().clickable { Abierto.historial = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("💰 Ganado vendiendo en ${ahora.year}: ", fontSize = T.pequeno, color = C.suave)
+                Text(eurSigno(g), fontSize = T.pequeno, color = colorCambio(g), fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Text("histórico ›", fontSize = T.mini, color = C.azul)
             }
         }
         // ---- Tus acciones: valor, día, respecto a lo invertido y total en €

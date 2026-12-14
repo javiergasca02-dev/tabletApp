@@ -110,7 +110,7 @@ private fun App() {
     DisposableEffect(cfg.codigoNube) {
         val parar = Nube.escuchar(cfg.codigoNube, "config") { o ->
             val remota = runCatching { ConfigPanel.fromJson(o) }.getOrNull() ?: return@escuchar
-            if (remota.version > cfg.version) { val r = remota.copy(cartera = cfg.cartera); cfg = r; alm.config = r; Respaldo.programar(ctx) }
+            if (remota.version > cfg.version) { val r = remota.copy(cartera = cfg.cartera, operaciones = cfg.operaciones); cfg = r; alm.config = r; Respaldo.programar(ctx) }
         }
         onDispose { parar() }
     }
@@ -273,7 +273,8 @@ private fun App() {
                     }, modifier = m)
                 Pantalla.ROPA -> PantallaRopa(cfg, ::guardar, m)
                 Pantalla.PANTALLA_TABLET -> PantallaPantallaTablet(cfg, ::guardar, m)
-                Pantalla.FINANZAS -> PantallaFinanzas(cfg, ::guardar, m)
+                Pantalla.FINANZAS -> PantallaFinanzas(cfg, ::guardar, m, onCartera = { pantalla = Pantalla.CARTERA })
+                Pantalla.CARTERA -> com.tabletcontrol.movil.ui.PantallaCartera(cfg, ::guardar, datos, m)
                 Pantalla.PERSONAL -> PantallaPersonal(cfg, ::guardar, m)
                 Pantalla.LLAMADAS -> PantallaLlamadas(cfg, ::guardar, ::aviso, m)
                 Pantalla.V2 -> PantallaV2(cfg, ::guardar, m)

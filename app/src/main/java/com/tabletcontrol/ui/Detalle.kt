@@ -271,3 +271,82 @@ fun VistaTitulares(idInicial: String, e: PanelEstado, onCerrar: () -> Unit) {
         }
     }
 }
+
+
+// ---------------------------------------------------------------- Histórico de la cartera
+
+/** Ventas con lo ganado, totales por año, posiciones y todas las operaciones. */
+@Composable
+fun VistaHistorial(e: PanelEstado, onCerrar: () -> Unit) {
+    val est = com.tabletcontrol.datos.calcularCartera(e.config.operaciones)
+    val r = e.datos.mercados.valor?.let { resumenCartera(e.config, it) }
+    var pestana by remember { mutableStateOf(0) }
+    fun eur(v: Double?) = v?.let { String.format(ES, "%,.2f €", it) } ?: "—"
+    fun eurS(v: Double?) = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.2f €", kotlin.math.abs(it)) } ?: "—"
+    Marco("Mi cartera", "Sin vender ${eurS(r?.gananciaEur)} · ganado vendiendo ${eurS(est.realizadoTotal)}", onCerrar) {
+        Pestanas(listOf("Ventas", "Posiciones", "Operaciones"), pestana) { pestana = it }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            when (pestana) {
+                0 -> {
+                    if (est.ventas.isEmpty()) Vacio("💰", "Aún no hay ventas", "Apúntalas en el móvil: Mi cartera → − Venta")
+                    else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            est.porAnio.forEach { (a, g) ->
+                                Column(Modifier.background(colorCambio(g).copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                                    Text(a, fontSize = 13.sp, color = C.suave)
+                                    Text(eurS(g), fontSize = 20.sp, color = colorCambio(g), fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                        val acum = est.acumulado
+                        if (acum.size >= 2) {
+                            Apartado("Ganancia acumulada venta a venta")
+                            MiniGrafico(listOf(0.0) + acum, colorCambio(acum.last()), Modifier.fillMaxWidth().height(120.dp), base = 0.0, relleno = true)
+                        }
+                        Apartado("Ventas")
+                        est.ventas.forEach { v ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(C.tarjeta2, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(v.nombre, fontSize = 17.sp, color = C.texto, fontWeight = FontWeight.Medium)
+                                    Text("${v.fecha} · ${String.format(ES, "%.4f", v.cantidad).trimEnd('0').trimEnd(',')} acciones · costaron ${eur(v.costeEur)} · recibiste ${eur(v.ingresoEur)}", fontSize = 13.sp, color = C.suave)
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(eurS(v.gananciaEur), fontSize = 18.sp, color = colorCambio(v.gananciaEur), fontWeight = FontWeight.SemiBold)
+                                    Text(signo(v.gananciaPct), fontSize = 13.sp, color = colorCambio(v.gananciaPct))
+                                }
+                            }
+                        }
+                    }
+                }
+                1 -> {
+                    val filas = r?.filas.orEmpty()
+                    if (filas.isEmpty()) Vacio("💼", "Sin posiciones")
+                    filas.forEach { f ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(C.tarjeta2, RoundedCornerShape(12.dp)).clickable { Abierto.historial = false; Abierto.valor = f.simbolo }.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(f.nombre, fontSize = 17.sp, color = C.texto, fontWeight = FontWeight.Medium)
+                                Text("invertido ${eur(f.invertidoEur)} · hoy ${signo(f.diaPct)}", fontSize = 13.sp, color = C.suave)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(eur(f.valorEur), fontSize = 18.sp, color = C.texto, fontWeight = FontWeight.SemiBold)
+                                Text(eurS(f.gananciaEur) + "  " + signo(f.gananciaPct), fontSize = 13.sp, color = colorCambio(f.gananciaPct))
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    if (e.config.operaciones.isEmpty()) Vacio("🧾", "Sin operaciones")
+                    e.config.operaciones.sortedByDescending { it.fecha }.forEach { o ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Pastilla(if (o.compra) "COMPRA" else "VENTA", if (o.compra) C.azul else C.verde, T.pequeno)
+                            Spacer(Modifier.width(10.dp))
+                            Text("${o.fecha}  ${o.nombre.ifBlank { o.simbolo }}", fontSize = 16.sp, color = C.texto, modifier = Modifier.weight(1f))
+                            Text("${String.format(ES, "%.4f", o.cantidad).trimEnd('0').trimEnd(',')} · ${eur(o.importeEur)}", fontSize = 15.sp, color = C.suave)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
