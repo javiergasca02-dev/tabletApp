@@ -323,6 +323,7 @@ private fun BarraInferior(e: PanelEstado, ahoraMs: Long, onGuia: () -> Unit, onU
 
 @Composable
 private fun PantallaNoche(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, casa: com.tabletcontrol.EstadoCasa, onSonido: () -> Unit) {
+    if (BuildConfig.V3) { PantallaNocheV3(e, ahora, ahoraMs, onMenu, casa, onSonido); return }
     Row(Modifier.fillMaxSize().background(Color(0xFF05070A)).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         // Izquierda: hora y alarma de mañana
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
@@ -375,6 +376,32 @@ private fun PantallaNoche(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, o
             }
             TarjetaFinanzas(e, ahora, Modifier.weight(1f))
         }
+    }
+}
+
+/**
+ * v3 · Antes de dormir: la hora y la alarma, qué ponerte mañana (en grande), el mercado y la vivienda.
+ * Fondo casi negro para no deslumbrar.
+ */
+@Composable
+private fun PantallaNocheV3(e: PanelEstado, ahora: LocalDateTime, ahoraMs: Long, onMenu: () -> Unit, casa: com.tabletcontrol.EstadoCasa, onSonido: () -> Unit) {
+    Row(Modifier.fillMaxSize().background(Color(0xFF05070A)).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onMenu() }) }) {
+                RelojAnimado(ahora, 64.sp, Color(0xFFB0B8C0))
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    val prox = e.alarma.proxima
+                    Text(if (prox > 0) "⏰ " + java.text.SimpleDateFormat("HH:mm", ES).format(java.util.Date(prox)) else "⏰ Sin alarma", fontSize = 20.sp, color = C.suave)
+                    if (prox > 0) Text("en " + Alarmas.faltaTexto(ahoraMs, prox), fontSize = 13.sp, color = C.tenue)
+                }
+            }
+            BotonSonido(casa, onSonido)
+            TarjetaRopaManana(e, ahora, Modifier.weight(1f))
+            Text("La pantalla se apaga a las ${horaTexto(e.config.horaDormirMin)}", fontSize = 12.sp, color = C.tenue)
+        }
+        Box(Modifier.weight(1.05f).fillMaxHeight()) { TarjetaMercadoGrande(e, ahora, Modifier.fillMaxSize()) }
+        Box(Modifier.weight(1.05f).fillMaxHeight()) { TarjetaVpoMapa(e, Modifier.fillMaxSize()) }
     }
 }
 

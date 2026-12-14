@@ -27,6 +27,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -251,5 +252,49 @@ fun TarjetaVpoMapa(e: PanelEstado, modifier: Modifier = Modifier) {
             Linea((if (n.nueva) "🆕 " else "") + n.titulo, T.pequeno, C.texto, FontWeight.Medium, maxLineas = 2)
             if (n.resumen.isNotBlank()) Linea(n.resumen, T.mini, C.suave, maxLineas = 2)
         }
+    }
+}
+
+// ---------------------------------------------------------------- Qué ponerte mañana (grande, para la noche)
+
+@Composable
+fun TarjetaRopaManana(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modifier) {
+    val manana = ahora.toLocalDate().plusDays(1)
+    val t = e.datos.tiempo.valor
+    Tarjeta("Qué ponerte mañana", "👕", C.ropa, modifier) {
+        if (t == null) { Vacio("☁️", "Cargando el tiempo de mañana…"); return@Tarjeta }
+        val dia = t.casa.dia(manana)
+        // El tiempo de mañana, grande
+        if (dia != null) Row(
+            Modifier.fillMaxWidth().background(C.ropa.copy(alpha = 0.14f), RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            EmojiFlotante(emojiTiempo(dia.codigo), 44.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("${grados(dia.min)} / ${grados(dia.max)}", fontSize = 26.sp, color = C.texto, fontWeight = FontWeight.SemiBold)
+                Linea(com.tabletcontrol.datos.textoTiempo(dia.codigo) + if (dia.lluvia >= 30) " · lluvia ${dia.lluvia} %" else "", T.normal, C.suave)
+            }
+        }
+        val plan = planRopa(e.config, t, manana.atTime(6, 0))
+        if (plan == null) return@Tarjeta
+        Spacer(Modifier.height(10.dp))
+        // Las prendas, muy grandes, sobre una peana suave
+        Row(
+            Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, C.ropa.copy(alpha = 0.12f))), RoundedCornerShape(18.dp)).padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
+        ) {
+            (plan.prendas + plan.extras).forEach { p ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconoPrenda(p.icono, Color(p.color), 70.dp)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Linea(plan.resumen, 20.sp, C.texto, FontWeight.SemiBold, maxLineas = 3)
+        plan.consejo?.let { Spacer(Modifier.height(4.dp)); Linea("💡 $it", T.normal, C.amarillo, maxLineas = 3) }
+        Spacer(Modifier.height(4.dp))
+        plan.tramos.forEach { FilaPunto(C.ropa, it.texto(e.config.umbralLluvia), T.normal, maxLineas = 2) }
+        plan.notas.forEach { FilaPunto(C.amarillo, it, T.pequeno, maxLineas = 2) }
     }
 }

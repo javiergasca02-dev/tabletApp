@@ -358,12 +358,15 @@ fun PantallaFinanzas(cfg: ConfigPanel, guardar: (ConfigPanel) -> Unit, modifier:
                     val r = comprobarClaveFinanzas(repo.trim(), clave.trim())
                     resultado = r
                     comprobando = false
-                    // Se guarda si es correcta o si no se pudo comprobar (sin conexión); si es incorrecta, no
-                    if (r != ClaveFinanzas.INCORRECTA) guardar(cfg.copy(claveFinanzas = clave.trim(), repoFinanzas = repo.trim()))
+                    // Se guarda siempre: si acabas de cambiar la clave, el resumen de GitHub sigue cifrado con la
+                    // antigua hasta que finanzas_app vuelva a analizar, y entonces empezará a funcionar sola
+                    guardar(cfg.copy(claveFinanzas = clave.trim(), repoFinanzas = repo.trim()))
                 }
             }, modifier = Modifier.padding(top = 8.dp)) { Text(if (comprobando) "Comprobando…" else "Guardar y comprobar") }
             resultado?.let { r ->
-                Text(r.texto + if (r == ClaveFinanzas.INCORRECTA) ". No se ha guardado." else if (r == ClaveFinanzas.CORRECTA) " Guardada." else " Guardada igualmente.",
+                Text(r.texto + if (r == ClaveFinanzas.INCORRECTA)
+                    ". Se ha guardado igualmente: si acabas de cambiar FINANZAS_KEY, en finanzas_app ve a Ajustes → Servidor, pon la clave nueva, «Guardar y probar» y «Analizar ahora»; en unos minutos funcionará."
+                    else if (r == ClaveFinanzas.CORRECTA) " Guardada." else " Guardada igualmente.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = when (r) { ClaveFinanzas.CORRECTA -> Up; ClaveFinanzas.INCORRECTA -> Down; else -> Warn },
                     modifier = Modifier.padding(top = 6.dp))
