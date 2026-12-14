@@ -222,7 +222,7 @@ fun Pill(text: String, color: Color, bold: Boolean = false) {
 
 /** Fila con punto de color delante. */
 @Composable
-fun FilaPunto(color: Color, texto: String, sub: String? = null, maxLines: Int = 3) {
+fun FilaPunto(color: Color, texto: String, sub: String? = null, maxLines: Int = Int.MAX_VALUE) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
         Box(Modifier.padding(top = 7.dp).size(8.dp).background(color, CircleShape))
         Spacer(Modifier.width(10.dp))
