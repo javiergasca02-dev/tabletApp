@@ -407,7 +407,7 @@ fun BarraAgenda(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modif
     }
     // Barra fina
     Row(
-        modifier.fillMaxWidth().height(32.dp).background(Color(0x40000000), RoundedCornerShape(16.dp)).padding(horizontal = 12.dp),
+        modifier.fillMaxWidth().height(32.dp).background(if (Tema.claro) Color(0x12000000) else Color(0x40000000), RoundedCornerShape(16.dp)).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text("📅", fontSize = 15.sp)

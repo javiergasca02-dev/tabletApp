@@ -112,9 +112,17 @@ fun TarjetaRopaGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier =
 fun FilaPrendas(prendas: List<com.tabletcontrol.datos.Prenda>, max: androidx.compose.ui.unit.Dp) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val n = prendas.size.coerceAtLeast(1)
-        val tam = minOf(max, (maxWidth - 6.dp * (n - 1)) / n)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            prendas.forEach { p -> IconoPrenda(p.icono, Color(p.color), tam) }
+        val enUna = minOf(max, (maxWidth - 6.dp * (n - 1)) / n)
+        // Si en una fila quedan pequeñas, en dos filas (arriba lo de abrigar, abajo lo demás)
+        val filas = if (enUna < max * 0.7f && n > 3) prendas.chunked((n + 1) / 2) else listOf(prendas)
+        val porFila = filas.maxOf { it.size }
+        val tam = minOf(max, (maxWidth - 6.dp * (porFila - 1)) / porFila)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            filas.forEach { f ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    f.forEach { p -> IconoPrenda(p.icono, Color(p.color), tam) }
+                }
+            }
         }
     }
 }
@@ -128,6 +136,7 @@ object Abierto {
     var historial by mutableStateOf(false)
 }
 
+private fun signo1(p: Double?): String = p?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%.1f %%", kotlin.math.abs(it)) } ?: "—"
 private fun eur(v: Double?, dec: Int = 0): String = v?.let { String.format(ES, "%,.${dec}f €", it) } ?: "—"
 private fun eurSigno(v: Double?): String = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.0f €", kotlin.math.abs(it)) } ?: "—"
 private fun precioTxt(p: Double?, moneda: String) = p?.let { String.format(ES, "%,.2f", it) + when (moneda) { "USD" -> " $"; "EUR" -> " €"; "" -> ""; else -> " $moneda" } } ?: "—"
@@ -209,7 +218,7 @@ private fun BloquePendiente(e: PanelEstado, m: InfoMercados, ahora: LocalDateTim
         val pronto = (p.dias ?: 99L) <= 1L
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
             if (p.cuando.isNotBlank()) Text(
-                p.cuando, fontSize = T.mini, color = if (pronto) Color(0xFF1B1300) else C.texto, fontWeight = FontWeight.Bold,
+                p.cuando, fontSize = T.mini, color = if (pronto) (if (Tema.claro) Color.White else Color(0xFF1B1300)) else C.texto, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 1.dp).background(if (pronto) C.amarillo else C.tarjeta2, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp)
             ) else Text(p.icono, fontSize = T.pequeno)
             Spacer(Modifier.width(6.dp))
@@ -226,6 +235,7 @@ private fun BloqueTitulares(e: PanelEstado, m: InfoMercados, max: Int = 5) {
     noticias.take(max).forEach { n ->
         val efecto = com.tabletcontrol.datos.efectoNoticia(n)
         val quien = n.valores.firstOrNull()?.let { nombreAccion(it, e, m) } ?: "Mercado"
+        val nombreLargo = n.valores.firstOrNull()?.let { sim -> com.tabletcontrol.datos.posicionesDe(e.config).firstOrNull { it.simbolo == sim }?.nombre }.orEmpty()
         val color = when (efecto) { 1 -> C.verde; -1 -> C.rojo; else -> C.suave }
         Row(
             Modifier.fillMaxWidth().clickable { Abierto.noticia = n.id.ifBlank { n.titulo } }.padding(vertical = 3.dp),
@@ -234,7 +244,7 @@ private fun BloqueTitulares(e: PanelEstado, m: InfoMercados, max: Int = 5) {
             Text(when (efecto) { 1 -> "▲"; -1 -> "▼"; else -> "●" }, fontSize = T.pequeno, color = color, fontWeight = FontWeight.Bold, modifier = Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(quien + (if (n.sinConfirmar) " ⚠️" else ""), fontSize = T.pequeno, color = color, fontWeight = FontWeight.Bold, lineHeight = 14.sp)
-                Linea(com.tabletcontrol.datos.queHaPasado(n, listOf(quien)), T.pequeno, C.texto, maxLineas = 2)
+                Linea(com.tabletcontrol.datos.queHaPasado(n, listOf(quien, nombreLargo, nombreLimpio(nombreLargo)).filter { it.isNotBlank() }), T.pequeno, C.texto, maxLineas = 2)
             }
             Text(when (efecto) { 1 -> "bueno"; -1 -> "malo"; else -> "neutro" }, fontSize = T.mini, color = color, modifier = Modifier.padding(start = 4.dp, top = 1.dp))
         }
@@ -259,7 +269,7 @@ private fun BloqueCartera(e: PanelEstado, m: InfoMercados, ahora: LocalDateTime,
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Cifra("Vale", eur(r.valorEur), C.texto, Modifier.weight(1f))
-            Cifra("Desde que compraste", eurSigno(r.gananciaEur) + " · " + signo(r.gananciaPct), colorCambio(r.gananciaPct), Modifier.weight(1.6f))
+            Cifra("Desde que compraste", eurSigno(r.gananciaEur) + " (" + signo1(r.gananciaPct) + ")", colorCambio(r.gananciaPct), Modifier.weight(1.6f))
         }
     }
     // Evolución del día de toda la cartera junta (una sola línea)
