@@ -47,7 +47,9 @@ data class Indice(
     val cambioPct: Double,
     /** Puntos del día (cada 5 min) para el gráfico. */
     val puntos: List<Double>,
-    val cierreAnterior: Double
+    val cierreAnterior: Double,
+    /** Divisa de la cotización (USD, EUR…). */
+    val moneda: String = ""
 )
 
 /** Una de tus acciones (de finanzas_app). */
@@ -70,8 +72,40 @@ data class FondoHoy(
     val vigilar: List<String>
 )
 
-/** Noticia importante de tu resumen de finanzas_app (impacto alto o medio). */
-data class NoticiaMercado(val titulo: String, val valores: List<String>, val impacto: String, val sinConfirmar: Boolean, val publicada: String)
+/** Noticia de tu resumen de finanzas_app. */
+data class NoticiaMercado(
+    val titulo: String, val valores: List<String>, val impacto: String, val sinConfirmar: Boolean, val publicada: String,
+    val id: String = "", val porque: String = "", val fuente: String = "", val verificacion: String = "", val aviso: String = ""
+)
+
+/** Algo de lo que estar pendiente: resultados, conferencias, datos macro… */
+data class EventoMercado(val fecha: String, val texto: String, val icono: String)
+
+data class NivelTecnico(val precio: Double, val soporte: Boolean, val distanciaPct: Double?, val toques: Int, val explicacion: String)
+data class PatronTecnico(val nombre: String, val confianza: String?, val porque: String, val explicacion: String)
+
+/** Lo que finanzas_app sabe de una acción: señal, análisis con IA, técnico y fundamentales (como su pestaña Análisis). */
+data class AnalisisValor(
+    val simbolo: String,
+    val nombre: String,
+    val accion: String?,
+    val puntuacion: Double?,
+    val confianza: String?,
+    val razones: List<String>,
+    val riesgos: List<String>,
+    val deterioro: Boolean,
+    /** Análisis explicado (IA): título del apartado → texto. */
+    val ia: List<Pair<String, String>>,
+    val sesgo: String?,
+    val puntuacionTecnica: Double?,
+    val indicadores: List<Pair<String, String>>,
+    val niveles: List<NivelTecnico>,
+    val patrones: List<PatronTecnico>,
+    val senales: List<Pair<Double, String>>,
+    val fundamentales: List<Pair<String, String>>,
+    val proximosResultados: String?,
+    val noticias: List<String>
+)
 
 data class ResumenFinanzas(
     val titular: String,
@@ -84,7 +118,11 @@ data class ResumenFinanzas(
     /** Fecha del resumen matinal (yyyy-MM-dd): solo vale si es de hoy. */
     val fecha: String,
     val generado: String,
-    val noticias: List<NoticiaMercado> = emptyList()
+    val noticias: List<NoticiaMercado> = emptyList(),
+    val analisis: Map<String, AnalisisValor> = emptyMap(),
+    /** Todas las noticias relacionadas (para el detalle de cada acción). */
+    val todas: List<NoticiaMercado> = emptyList(),
+    val eventos: List<EventoMercado> = emptyList()
 )
 
 data class InfoMercados(
@@ -110,6 +148,11 @@ private val INDICES = listOf(
 private const val UA_NAVEGADOR =
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
 
+/** Histórico de una cotización (p. ej. 6 meses diario para el gráfico del detalle). */
+suspend fun historico(sim: String, nombre: String, rango: String, intervalo: String): Indice? = withContext(Dispatchers.IO) {
+    runCatching { indice(sim, nombre, rango, intervalo) }.getOrNull()
+}
+
 private fun indice(sim: String, nombre: String, rango: String = "1d", intervalo: String = "5m"): Indice? {
     val s = URLEncoder.encode(sim, "UTF-8")
     for (host in listOf("query1", "query2")) {
@@ -127,7 +170,7 @@ private fun indice(sim: String, nombre: String, rango: String = "1d", intervalo:
         val cierres = r.optJSONObject("indicators")?.optJSONArray("quote")?.optJSONObject(0)?.optJSONArray("close")
         val puntos = if (cierres == null) emptyList() else
             (0 until cierres.length()).mapNotNull { i -> cierres.optDouble(i, Double.NaN).takeIf { !it.isNaN() } }
-        return Indice(sim, nombre, precio, (precio - previo) / previo * 100, puntos, previo)
+        return Indice(sim, nombre, precio, (precio - previo) / previo * 100, puntos, previo, meta.optString("currency"))
     }
     return null
 }
@@ -181,6 +224,93 @@ private fun textos(a: JSONArray?): List<String> {
 
 private fun JSONObject.num(k: String): Double? = optDouble(k, Double.NaN).takeIf { !it.isNaN() }
 
+private fun noticia(n: JSONObject): NoticiaMercado = NoticiaMercado(
+    (n.optString("summary_es").takeIf { it.isNotBlank() && it != "null" } ?: n.optString("title")).take(220),
+    n.optJSONArray("tickers")?.let { t -> (0 until t.length()).map { t.optString(it) } }.orEmpty(),
+    n.optString("impact").takeIf { it != "null" }.orEmpty(),
+    n.optString("warning_es").let { it.isNotBlank() && it != "null" },
+    n.optString("published"),
+    id = n.optString("id"),
+    porque = n.optString("why_es").takeIf { it != "null" }.orEmpty(),
+    fuente = n.optString("source").takeIf { it != "null" }.orEmpty(),
+    verificacion = n.optString("verification_text").takeIf { it.isNotBlank() && it != "null" } ?: n.optString("verification").replace('_', ' '),
+    aviso = n.optString("warning_es").takeIf { it != "null" }.orEmpty()
+)
+
+private fun f2(v: Double?, dec: Int = 2) = v?.let { String.format(java.util.Locale.forLanguageTag("es"), "%.${dec}f", it) } ?: "—"
+private fun pct(v: Double?) = v?.let { (if (it >= 0) "+" else "") + String.format(java.util.Locale.forLanguageTag("es"), "%.1f %%", it) } ?: "—"
+
+private val TITULOS_IA = listOf(
+    "titular" to "", "resumen_hoy" to "Hoy", "situacion" to "Situación", "grafico" to "Qué dice el gráfico", "fundamentales" to "Fundamentales",
+    "noticias_entorno" to "Noticias y entorno", "riesgos" to "Riesgos", "vigilar" to "Qué vigilar", "consecuencias" to "Qué podría implicar",
+    "conclusion" to "Conclusión"
+)
+
+private fun analisisDe(sym: String, x: JSONObject): AnalisisValor {
+    val sg = x.optJSONObject("signal")
+    val an = x.optJSONObject("analysis")
+    val t = x.optJSONObject("technical")
+    val ind = t?.optJSONObject("indicators")
+    val fu = x.optJSONObject("fundamentals")
+    fun lista(a: JSONArray?) = (0 until (a?.length() ?: 0)).map { a!!.optString(it) }.filter { it.isNotBlank() && it != "null" }
+    val ia = TITULOS_IA.mapNotNull { (k, titulo) ->
+        val v = an?.opt(k) ?: return@mapNotNull null
+        val txt = when (v) { is JSONArray -> lista(v).joinToString(" · "); else -> v.toString() }
+        if (txt.isBlank() || txt == "null") null else titulo to txt
+    }
+    val rsi = ind?.num("rsi")
+    val indicadores = if (ind == null) emptyList() else listOfNotNull(
+        "RSI 14" to (f2(rsi, 0) + when { rsi == null -> ""; rsi > 70 -> " · sobrecompra"; rsi < 30 -> " · sobreventa"; else -> " · neutral" }),
+        "MACD / señal" to "${f2(ind.num("macd"))} / ${f2(ind.num("macd_signal"))}",
+        "Medias 20 · 50 · 200" to "${f2(ind.num("sma20"))} · ${f2(ind.num("sma50"))} · ${f2(ind.num("sma200"))}",
+        "Bollinger" to "${f2(ind.num("bb_lower"))} – ${f2(ind.num("bb_upper"))}",
+        "Volumen vs media" to (ind.num("volume_ratio")?.let { f2(it) + "×" } ?: "—") + (ind.optString("obv_trend").takeIf { it.isNotBlank() && it != "null" }?.let { " · $it" } ?: ""),
+        "Variación 1S · 1M · año" to "${pct(ind.num("change_1w"))} · ${pct(ind.num("change_1m"))} · ${pct(ind.num("change_ytd"))}"
+    )
+    val niveles = t?.optJSONArray("levels")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty().map {
+        NivelTecnico(it.optDouble("price"), it.optString("kind") == "soporte", it.num("distance_pct"), it.optInt("touches"), it.optString("explanation"))
+    }.sortedByDescending { it.precio }
+    val patrones = t?.optJSONArray("patterns")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty()
+        .filter { it.optString("status") == "identificado" }
+        .map { PatronTecnico(it.optString("name"), it.optString("confidence").takeIf { c -> c.isNotBlank() && c != "null" }, it.optString("why"), it.optString("explanation")) }
+    val senales = t?.optJSONArray("signals")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty()
+        .map { it.optDouble("weight", 0.0) to it.optString("text") }.sortedByDescending { kotlin.math.abs(it.first) }
+    val fundamentales = if (fu == null) emptyList() else listOfNotNull(
+        fu.optString("sector").takeIf { it.isNotBlank() && it != "null" }?.let { "Sector" to it },
+        "PER · PER futuro" to "${f2(fu.num("pe"), 1)} · ${f2(fu.num("forward_pe"), 1)}",
+        fu.optString("pe_comment").takeIf { it.isNotBlank() && it != "null" }?.let { "Sobre el PER" to it },
+        "Analistas" to (fu.optString("analyst_key").takeIf { it.isNotBlank() && it != "null" } ?: "—") + (fu.num("analyst_count")?.let { " (${it.toInt()})" } ?: ""),
+        "Precio objetivo medio" to f2(fu.num("target_mean")) + (fu.num("target_low")?.let { " (${f2(it)} – ${f2(fu.num("target_high"))})" } ?: ""),
+        "Máx. · mín. 52 semanas" to "${f2(fu.num("fifty_two_high"))} · ${f2(fu.num("fifty_two_low"))}",
+        "Crecimiento ventas · beneficio" to "${fu.num("revenue_growth")?.let { pct(it * 100) } ?: "—"} · ${fu.num("earnings_growth")?.let { pct(it * 100) } ?: "—"}"
+    )
+    return AnalisisValor(
+        sym, x.optString("name", sym).ifBlank { sym },
+        sg?.optString("action")?.takeIf { it.isNotBlank() && it != "null" }, sg?.num("score"), sg?.optString("confidence"),
+        lista(sg?.optJSONArray("reasons")), lista(sg?.optJSONArray("risks")), sg?.optBoolean("deteriorating") == true,
+        ia, t?.optString("bias")?.takeIf { it.isNotBlank() && it != "null" }, t?.num("score"), indicadores, niveles, patrones, senales,
+        fundamentales, fu?.optString("next_earnings")?.takeIf { it.isNotBlank() && it != "null" }?.take(10),
+        lista(x.optJSONArray("news_ids"))
+    )
+}
+
+/** Próximos resultados (30 días) de tus acciones y la agenda del resumen matinal. */
+private fun eventos(o: JSONObject, m: JSONObject?): List<EventoMercado> {
+    val hoy = java.time.LocalDate.now()
+    val res = mutableListOf<EventoMercado>()
+    o.optJSONObject("assets")?.let { a ->
+        a.keys().forEach { k ->
+            val x = a.getJSONObject(k)
+            val ne = x.optJSONObject("fundamentals")?.optString("next_earnings")?.take(10) ?: return@forEach
+            val d = runCatching { java.time.LocalDate.parse(ne) }.getOrNull() ?: return@forEach
+            val dias = java.time.temporal.ChronoUnit.DAYS.between(hoy, d)
+            if (dias in 0..30) res += EventoMercado(ne, "${x.optString("name", k).ifBlank { k }} presenta resultados", "📅")
+        }
+    }
+    textos(m?.optJSONArray("agenda")).forEach { res += EventoMercado("", it, "🗓") }
+    return res.sortedWith(compareBy({ it.fecha.isEmpty() }, { it.fecha }))
+}
+
 private fun finanzas(cfg: ConfigPanel): ResumenFinanzas {
     val sobre = Http.get("https://raw.githubusercontent.com/${cfg.repoFinanzas}/data/latest.enc.json?t=${System.currentTimeMillis() / 600_000}", 20_000)
     val o = JSONObject(descifrar(sobre, cfg.claveFinanzas))
@@ -224,17 +354,12 @@ private fun finanzas(cfg: ConfigPanel): ResumenFinanzas {
             (0 until a.length()).mapNotNull { a.optJSONObject(it) }
                 .filter { it.optString("impact") in setOf("alto", "medio") }
                 .sortedWith(compareBy<JSONObject> { if (it.optString("impact") == "alto") 0 else 1 }.thenByDescending { it.optString("published") })
-                .take(6)
-                .map { n ->
-                    NoticiaMercado(
-                        (n.optString("summary_es").takeIf { it.isNotBlank() && it != "null" } ?: n.optString("title")).take(160),
-                        n.optJSONArray("tickers")?.let { t -> (0 until t.length()).map { t.optString(it) } }.orEmpty(),
-                        n.optString("impact"),
-                        n.optString("warning_es").let { it.isNotBlank() && it != "null" },
-                        n.optString("published")
-                    )
-                }
-        }.orEmpty()
+                .take(8)
+                .map { noticia(it) }
+        }.orEmpty(),
+        analisis = o.optJSONObject("assets")?.let { a -> a.keys().asSequence().associateWith { k -> analisisDe(k, a.getJSONObject(k)) } }.orEmpty(),
+        todas = o.optJSONArray("news")?.let { a -> (0 until minOf(a.length(), 120)).mapNotNull { a.optJSONObject(it) }.map { noticia(it) } }.orEmpty(),
+        eventos = eventos(o, m)
     )
 }
 
@@ -274,10 +399,69 @@ suspend fun cargarMercados(cfg: ConfigPanel): InfoMercados = withContext(Dispatc
     } catch (e: Exception) {
         error = "Tu resumen de finanzas no está disponible ahora"; null
     }
-    // Tus valores a lo largo del día (la sesión de hoy, o la última si está cerrado), máximo 8 para no tardar
-    val directo = fin?.valores?.take(8)?.mapNotNull { v -> runCatching { indice(v.simbolo, v.nombre) }.getOrNull()?.let { v.simbolo to it } }?.toMap()
-        ?: emptyMap()
+    // Tus valores a lo largo del día (la sesión de hoy, o la última si está cerrado), máximo 10 para no tardar.
+    // Si has puesto tu cartera en el móvil, son esas; si no, las de finanzas_app.
+    val lista = if (cfg.cartera.isNotEmpty()) cfg.cartera.map { it.simbolo to it.nombre } else fin?.valores?.map { it.simbolo to it.nombre }.orEmpty()
+    val directo = lista.take(10).mapNotNull { (s, n) -> runCatching { indice(s, n) }.getOrNull()?.let { s to it } }.toMap()
     val nvda = runCatching { indice("NVDA", "NVIDIA", "5d", "30m") }.getOrNull()
     if (indices.isEmpty() && fin == null) error("Sin datos de mercados")
     InfoMercados(indices, fin, error, directo, nvda)
+}
+
+// ---------------------------------------------------------------- Tu cartera (con lo que pusiste en el móvil)
+
+/** Una fila de "tus acciones": precio, variación del día y, si conocemos tu posición, cuánto ganas. */
+data class FilaCartera(
+    val simbolo: String,
+    val nombre: String,
+    val precio: Double?,
+    val moneda: String,
+    val diaPct: Double?,
+    val puntos: List<Double>,
+    val cierreAnterior: Double?,
+    val valorEur: Double?,
+    val invertidoEur: Double?,
+    val diaEur: Double?
+) {
+    val gananciaEur: Double? get() = if (valorEur != null && invertidoEur != null && invertidoEur > 0) valorEur - invertidoEur else null
+    val gananciaPct: Double? get() = gananciaEur?.let { it / invertidoEur!! * 100 }
+}
+
+data class ResumenCartera(val filas: List<FilaCartera>, val valorEur: Double?, val invertidoEur: Double?, val diaEur: Double?) {
+    val gananciaEur: Double? get() = if (valorEur != null && invertidoEur != null && invertidoEur > 0) valorEur - invertidoEur else null
+    val gananciaPct: Double? get() = gananciaEur?.let { it / invertidoEur!! * 100 }
+    val diaPct: Double? get() = if (diaEur != null && valorEur != null && valorEur - diaEur > 0) diaEur / (valorEur - diaEur) * 100 else null
+}
+
+/** Pasa un precio a euros (USD con el EUR/USD del momento; GBp en peniques). */
+fun aEuros(precio: Double, moneda: String, eurUsd: Double?): Double? = when (moneda.uppercase()) {
+    "EUR", "" -> precio
+    "USD" -> eurUsd?.takeIf { it > 0 }?.let { precio / it }
+    else -> null
+}
+
+fun resumenCartera(cfg: ConfigPanel, m: InfoMercados): ResumenCartera {
+    val eurUsd = m.indices.firstOrNull { it.simbolo == "EURUSD=X" }?.precio
+    val posiciones = cfg.cartera.associateBy { it.simbolo }
+    val simbolos = if (cfg.cartera.isNotEmpty()) cfg.cartera.map { it.simbolo } else m.directo.keys.toList()
+    val filas = simbolos.mapNotNull { s ->
+        val i = m.directo[s]
+        val p = posiciones[s]
+        if (i == null && p == null) return@mapNotNull null
+        val precioEur = i?.let { aEuros(it.precio, it.moneda, eurUsd) }
+        val previoEur = i?.let { aEuros(it.cierreAnterior, it.moneda, eurUsd) }
+        val valor = if (p != null && precioEur != null) p.cantidad * precioEur else null
+        FilaCartera(
+            s, p?.nombre?.ifBlank { null } ?: i?.nombre ?: s, i?.precio, i?.moneda.orEmpty(), i?.cambioPct, i?.puntos.orEmpty(), i?.cierreAnterior,
+            valor, p?.invertidoEur?.takeIf { it > 0 },
+            if (p != null && precioEur != null && previoEur != null) p.cantidad * (precioEur - previoEur) else null
+        )
+    }
+    val conValor = filas.filter { it.valorEur != null }
+    return ResumenCartera(
+        filas,
+        conValor.takeIf { it.isNotEmpty() }?.sumOf { it.valorEur!! },
+        conValor.mapNotNull { it.invertidoEur }.takeIf { it.isNotEmpty() }?.sum(),
+        conValor.mapNotNull { it.diaEur }.takeIf { it.isNotEmpty() }?.sum()
+    )
 }

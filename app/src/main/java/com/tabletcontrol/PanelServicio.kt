@@ -177,7 +177,8 @@ class PanelServicio : Service() {
         dejarDeEscuchar = listOf(
             // Configuración nueva desde el móvil (aunque no esté en casa)
             Nube.escuchar(codigo, "config") { o ->
-                val cfg = ConfigPanel.fromJson(o)
+                // Lo de la nube no trae la cartera (solo llega por la wifi): se conserva la que hay
+                val cfg = ConfigPanel.fromJson(o).copy(cartera = Panel.actual.config.cartera)
                 if (cfg.version > Panel.actual.config.version) aplicarConfig(cfg)
             },
             // Órdenes puntuales: encender, aviso, actualizar

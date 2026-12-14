@@ -110,7 +110,7 @@ private fun App() {
     DisposableEffect(cfg.codigoNube) {
         val parar = Nube.escuchar(cfg.codigoNube, "config") { o ->
             val remota = runCatching { ConfigPanel.fromJson(o) }.getOrNull() ?: return@escuchar
-            if (remota.version > cfg.version) { cfg = remota; alm.config = remota; Respaldo.programar(ctx) }
+            if (remota.version > cfg.version) { val r = remota.copy(cartera = cfg.cartera); cfg = r; alm.config = r; Respaldo.programar(ctx) }
         }
         onDispose { parar() }
     }
@@ -121,7 +121,8 @@ private fun App() {
         alm.config = cfg
         Respaldo.programar(ctx)
         // Por la nube llega a la tablet aunque no estés en casa
-        Nube.escribir(cfg.codigoNube, "config", cfg.toJson())
+        // La cartera no sube a la nube: solo va a la tablet por la wifi
+        Nube.escribir(cfg.codigoNube, "config", cfg.sinDatosPrivados().toJson())
         // Si cambia algo de lo que dependen los datos, se recalculan
         if (antes.casa != nueva.casa || antes.destinos != nueva.destinos || antes.claveFinanzas != nueva.claveFinanzas ||
             antes.repoFinanzas != nueva.repoFinanzas || antes.presupuestoVivienda != nueva.presupuestoVivienda) DatosMovil.invalidar()

@@ -101,6 +101,18 @@ data class Recordatorio(val id: String, val texto: String, val dia: String = "")
     }
 }
 
+/**
+ * Una acción de tu cartera, para ver en la tablet cuánto ganas respecto a lo invertido.
+ * Solo viaja por la wifi de casa (nunca a la nube).
+ */
+data class Posicion(val simbolo: String, val nombre: String, val cantidad: Double, val invertidoEur: Double) {
+    fun toJson(): JSONObject = JSONObject().put("simbolo", simbolo).put("nombre", nombre).put("cantidad", cantidad).put("invertidoEur", invertidoEur)
+
+    companion object {
+        fun fromJson(o: JSONObject) = Posicion(o.optString("simbolo"), o.optString("nombre"), o.optDouble("cantidad", 0.0), o.optDouble("invertidoEur", 0.0))
+    }
+}
+
 /** v3 · Una persona de la casa: firma las notas, se le pueden dejar notas y tiene su color. */
 data class Persona(val id: String, val nombre: String, val emoji: String = "🙂", val color: Int = 0) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("nombre", nombre).put("emoji", emoji).put("color", color)
@@ -218,8 +230,13 @@ data class ConfigPanel(
     /** Colores del fondo: "hora" (cambia con el día), "mar", "bosque", "lavanda" o "fuego". */
     val paleta: String = "hora",
     /** Personas de la casa (v3). */
-    val personas: List<Persona> = emptyList()
+    val personas: List<Persona> = emptyList(),
+    /** Tu cartera (cantidad e invertido). No se sube a la nube: ver [sinDatosPrivados]. */
+    val cartera: List<Posicion> = emptyList()
 ) {
+    /** Lo que se guarda en la nube: todo menos la cartera. */
+    fun sinDatosPrivados(): ConfigPanel = copy(cartera = emptyList())
+
     fun toJson(): JSONObject = JSONObject()
         .put("version", version)
         .put("nombre", nombre)
@@ -261,6 +278,7 @@ data class ConfigPanel(
         .put("tema", tema)
         .put("paleta", paleta)
         .put("personas", JSONArray().apply { personas.forEach { put(it.toJson()) } })
+        .put("cartera", JSONArray().apply { cartera.forEach { put(it.toJson()) } })
 
     fun alarmaDe(dia: Int): AlarmaDia = alarmas.firstOrNull { it.dia == dia } ?: AlarmaDia(dia, 7 * 60, false)
 
@@ -324,7 +342,8 @@ data class ConfigPanel(
                 marcoFuente = o.optString("marcoFuente", d.marcoFuente),
                 tema = o.optString("tema", d.tema),
                 paleta = o.optString("paleta", d.paleta),
-                personas = o.optJSONArray("personas").objetos().map { Persona.fromJson(it) }
+                personas = o.optJSONArray("personas").objetos().map { Persona.fromJson(it) },
+                cartera = o.optJSONArray("cartera").objetos().map { Posicion.fromJson(it) }.filter { it.simbolo.isNotBlank() }
             )
         }
 

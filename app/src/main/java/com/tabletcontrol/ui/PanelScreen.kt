@@ -151,11 +151,14 @@ fun PanelScreen(e: PanelEstado, acciones: AccionesPanel) {
 
                 // v3: marco de fotos cuando nadie toca la pantalla (de día)
                 val noche = enRatoNoche(e, ahora)
-                if (BuildConfig.V3 && !noche && e.aviso == null && e.llamada == null && !e.alarma.sonando && !menu && !guia && ampliada == null &&
+                if (BuildConfig.V3 && !noche && e.aviso == null && e.llamada == null && !e.alarma.sonando && !menu && !guia && ampliada == null && Abierto.valor == null && Abierto.noticia == null &&
                     tocaMarco(e, casa, ahoraMs, marcoForzado)) MarcoFotos(e, ahora)
 
                 // Capas por encima, de menos a más importante
                 ampliada?.let { m -> if (!noche) VistaAmpliada(m, e, casa, ahora) { ampliada = null } }
+                // Desde la tarjeta del mercado: ficha de una acción o titulares
+                Abierto.valor?.let { s -> DetalleValor(s, e) { Abierto.valor = null } }
+                Abierto.noticia?.let { id -> VistaTitulares(id, e) { Abierto.noticia = null } }
                 e.aviso?.let { AvisoFlotante(it.icono, it.titulo, it.texto, acciones.cerrarAviso) }
                 if (BuildConfig.V2 && e.amanecer >= 0f && !e.alarma.sonando) CapaAmanecer(e, ahora, e.amanecer)
                 e.llamada?.let { CapaLlamada(it.nombre, it.numero) }

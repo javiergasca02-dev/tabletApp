@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +43,7 @@ import com.tabletcontrol.datos.esDeNoche
 import com.tabletcontrol.datos.grados
 import com.tabletcontrol.datos.momentoMercado
 import com.tabletcontrol.datos.planRopa
+import com.tabletcontrol.datos.resumenCartera
 import com.tabletcontrol.datos.texto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -99,6 +103,17 @@ fun TarjetaRopaGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier =
 
 // ---------------------------------------------------------------- El mercado (grande)
 
+/** Lo que hay abierto a pantalla completa desde la tarjeta del mercado. */
+object Abierto {
+    var valor by mutableStateOf<String?>(null)
+    var noticia by mutableStateOf<String?>(null)
+}
+
+private fun eur(v: Double?, dec: Int = 0): String = v?.let { String.format(ES, "%,.${dec}f €", it) } ?: "—"
+private fun eurSigno(v: Double?): String = v?.let { (if (it >= 0) "+" else "−") + String.format(ES, "%,.0f €", kotlin.math.abs(it)) } ?: "—"
+private fun precioTxt(p: Double?, moneda: String) = p?.let { String.format(ES, "%,.2f", it) + when (moneda) { "USD" -> " $"; "EUR" -> " €"; "" -> ""; else -> " $moneda" } } ?: "—"
+private fun fechaCorta(iso: String): String = runCatching { java.time.LocalDate.parse(iso.take(10)).format(DateTimeFormatter.ofPattern("EEE d MMM", ES)) }.getOrDefault(iso)
+
 @Composable
 fun TarjetaMercadoGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifier = Modifier) {
     val s = e.datos.mercados
@@ -107,68 +122,84 @@ fun TarjetaMercadoGrande(e: PanelEstado, ahora: LocalDateTime, modifier: Modifie
     Tarjeta(if (momento == Momento.SESION) "El mercado hoy" else momento.titulo, "📈", C.dinero, modifier, derecha = pie(s)) {
         if (m == null) { Vacio("📈", if (s.error != null) "Sin datos de mercados ahora" else "Cargando mercados…"); return@Tarjeta }
         val f = m.finanzas
-        // Resumen del día (de tu finanzas_app)
-        if (f != null && f.fecha == ahora.toLocalDate().toString() && f.titular.isNotBlank()) {
-            Linea(f.titular, T.destacado, C.texto, FontWeight.SemiBold, maxLineas = 3)
-            Spacer(Modifier.height(4.dp))
-        }
-        // Índices en una fila
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            listOf("^GSPC", "^IXIC", "^STOXX50E", "^IBEX").mapNotNull { sim -> m.indices.firstOrNull { it.simbolo == sim } }.forEach { i ->
-                Column(Modifier.weight(1f).background(colorCambio(i.cambioPct).copy(alpha = 0.14f), RoundedCornerShape(10.dp)).padding(horizontal = 5.dp, vertical = 4.dp)) {
-                    Text(i.nombre.replace("Euro Stoxx 50", "Stoxx 50"), fontSize = 10.sp, color = C.suave, maxLines = 1)
-                    Text(signo(i.cambioPct), fontSize = 13.sp, color = colorCambio(i.cambioPct), fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
+        if (f != null && f.fecha == ahora.toLocalDate().toString() && f.titular.isNotBlank()) Linea(f.titular, T.normal, C.texto, FontWeight.Medium, maxLineas = 2)
+
+        // ---- Tu cartera: valor, hoy y total respecto a lo invertido
+        val r = resumenCartera(e.config, m)
+        if (r.valorEur != null) {
+            Spacer(Modifier.height(5.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Cifra("Valor", eur(r.valorEur), C.texto, Modifier.weight(1f))
+                Cifra("Hoy", eurSigno(r.diaEur) + "\n" + signo(r.diaPct), colorCambio(r.diaPct), Modifier.weight(1f))
+                Cifra("Total", eurSigno(r.gananciaEur) + "\n" + signo(r.gananciaPct), colorCambio(r.gananciaPct), Modifier.weight(1f))
             }
         }
-        // NVIDIA, la última semana
+        // ---- Tus acciones: valor, día, respecto a lo invertido y total en €
+        if (r.filas.isNotEmpty()) {
+            Spacer(Modifier.height(5.dp))
+            Row(Modifier.fillMaxWidth()) {
+                listOf("ACCIÓN" to 1.25f, "PRECIO" to 0.95f, "DÍA" to 0.7f, "VS INV." to 0.7f, "TOTAL" to 0.85f).forEach { (t, w) ->
+                    Text(t, fontSize = 9.sp, color = C.suave, fontWeight = FontWeight.Bold, modifier = Modifier.weight(w), maxLines = 1)
+                }
+            }
+            r.filas.sortedByDescending { it.valorEur ?: 0.0 }.take(6).forEach { fl ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { Abierto.valor = fl.simbolo }.padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(fl.nombre, fontSize = T.pequeno, color = C.texto, maxLines = 1, modifier = Modifier.weight(1.25f))
+                    Text(precioTxt(fl.precio, fl.moneda), fontSize = 11.sp, color = C.suave, maxLines = 1, modifier = Modifier.weight(0.95f))
+                    Text(signo(fl.diaPct), fontSize = 11.sp, color = colorCambio(fl.diaPct), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(0.7f))
+                    Text(signo(fl.gananciaPct), fontSize = 11.sp, color = colorCambio(fl.gananciaPct), maxLines = 1, modifier = Modifier.weight(0.7f))
+                    Text(eur(fl.valorEur), fontSize = 11.sp, color = C.texto, maxLines = 1, modifier = Modifier.weight(0.85f))
+                }
+            }
+            if (e.config.cartera.isEmpty()) Linea("Pon tu cartera en el móvil (Finanzas) para ver lo invertido y el total", T.mini, C.tenue, maxLineas = 2)
+            else Linea("Toca una acción para ver su análisis", T.mini, C.tenue)
+        }
+        // ---- NVIDIA, la última semana
         m.nvdaSemana?.let { n ->
-            Separador(8.dp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("NVIDIA · 5 días", fontSize = T.normal, color = C.texto, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(String.format(ES, "%.2f $", n.precio), fontSize = T.pequeno, color = C.suave)
-                Spacer(Modifier.width(8.dp))
-                Pastilla(signo(n.cambioPct), colorCambio(n.cambioPct))
-            }
-            MiniGrafico(n.puntos, colorCambio(n.cambioPct), Modifier.fillMaxWidth().height(78.dp).padding(top = 4.dp), base = n.cierreAnterior, relleno = true)
-        }
-        // Tus acciones a lo largo del día
-        val acciones = m.directo.values.sortedByDescending { kotlin.math.abs(it.cambioPct) }
-        if (acciones.isNotEmpty()) {
             Separador(6.dp)
-            Linea("TUS ACCIONES HOY", T.mini, C.suave, FontWeight.Bold)
-            acciones.take(5).forEach { i ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Linea(i.nombre, T.pequeno, C.texto, modifier = Modifier.weight(1f))
-                    MiniGrafico(i.puntos, colorCambio(i.cambioPct), Modifier.width(64.dp).height(18.dp), base = i.cierreAnterior)
-                    Spacer(Modifier.width(6.dp))
-                    Text(signo(i.cambioPct), fontSize = T.pequeno, color = colorCambio(i.cambioPct), fontWeight = FontWeight.SemiBold, modifier = Modifier.width(62.dp), maxLines = 1)
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("NVIDIA · 5 días", fontSize = T.pequeno, color = C.texto, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(precioTxt(n.precio, n.moneda), fontSize = 11.sp, color = C.suave)
+                Spacer(Modifier.width(6.dp))
+                Pastilla(signo(n.cambioPct), colorCambio(n.cambioPct), T.mini)
             }
-        } else f?.valores?.filter { it.hoyPct != null || it.prePct != null }?.take(5)?.let { vs ->
-            if (vs.isNotEmpty()) { Separador(6.dp); Linea("TUS ACCIONES", T.mini, C.suave, FontWeight.Bold) }
-            vs.forEach { v -> val p = v.hoyPct ?: v.prePct
-                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                    Linea(v.nombre, T.pequeno, C.texto, modifier = Modifier.weight(1f))
-                    Text(signo(p), fontSize = T.pequeno, color = colorCambio(p), fontWeight = FontWeight.SemiBold)
-                }
+            MiniGrafico(n.puntos, colorCambio(n.cambioPct), Modifier.fillMaxWidth().height(52.dp).padding(top = 3.dp), base = n.cierreAnterior, relleno = true)
+        }
+        // ---- De qué estar pendiente
+        val eventos = f?.eventos.orEmpty()
+        if (eventos.isNotEmpty()) {
+            Separador(6.dp)
+            Linea("PENDIENTE", T.mini, C.suave, FontWeight.Bold)
+            eventos.take(3).forEach { ev ->
+                Linea("${ev.icono} " + (if (ev.fecha.isNotBlank()) fechaCorta(ev.fecha) + " · " else "") + ev.texto, T.pequeno, C.texto)
             }
         }
-        // Noticias importantes
+        // ---- Titulares (tocar para ampliar)
         val noticias = f?.noticias.orEmpty()
         if (noticias.isNotEmpty()) {
             Separador(6.dp)
-            Linea("NOTICIAS IMPORTANTES", T.mini, C.suave, FontWeight.Bold)
+            Linea("TITULARES", T.mini, C.suave, FontWeight.Bold)
             noticias.take(3).forEach { n ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
+                Row(Modifier.fillMaxWidth().clickable { Abierto.noticia = n.id.ifBlank { n.titulo } }.padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
                     Box(Modifier.padding(top = 5.dp).size(7.dp).background(if (n.impacto == "alto") C.rojo else C.naranja, CircleShape))
                     Spacer(Modifier.width(6.dp))
-                    Linea((if (n.sinConfirmar) "⚠️ Sin confirmar · " else "") + (if (n.valores.isNotEmpty()) n.valores.take(2).joinToString(", ") + ": " else "") + n.titulo,
+                    Linea((if (n.sinConfirmar) "⚠️ " else "") + (if (n.valores.isNotEmpty()) n.valores.take(2).joinToString(", ") + ": " else "") + n.titulo,
                         T.pequeno, C.texto, maxLineas = 2)
                 }
             }
         }
         if (f == null) m.errorFinanzas?.let { Separador(4.dp); Linea("⚠️ $it", T.pequeno, C.naranja, maxLineas = 2) }
+    }
+}
+
+@Composable
+private fun Cifra(titulo: String, valor: String, color: Color, modifier: Modifier) {
+    Column(modifier.background(color.copy(alpha = 0.12f), RoundedCornerShape(10.dp)).padding(horizontal = 7.dp, vertical = 4.dp)) {
+        Text(titulo, fontSize = 9.sp, color = C.suave, fontWeight = FontWeight.Bold)
+        Text(valor, fontSize = 12.sp, color = color, fontWeight = FontWeight.SemiBold, lineHeight = 14.sp, maxLines = 2)
     }
 }
 
