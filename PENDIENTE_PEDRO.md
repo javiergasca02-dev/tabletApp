@@ -7,10 +7,7 @@
 3. Instala: tablet → `app` **devDebug** (o v3Debug) · móvil → `movil` **devDebug** (o normalDebug).
 4. Versión developer: abre `datos_personales.properties` y pega tu **GITHUB_TOKEN** (instrucciones dentro).
    Sin token funciona igual, pero el análisis de finanzas solo se actualiza cuando GitHub quiere (1-3 veces al día).
-5. (Opcional, 2 min) **Titulares de 5 palabras hechos por la IA** en finanzas_app: aplica el parche
-   `finanzas_app_titular_corto.patch` (está en esta carpeta) a tu repo finanzas_app:
-   `cd finanzas_app` → `git apply ..\tabletControl\finanzas_app_titular_corto.patch` → commit y push.
-   Mientras no lo apliques, el panel recorta él mismo el titular (funciona, pero a veces queda raro).
+5. ✅ Hecho (15 dic): finanzas_app ya pide a la IA el titular corto (`short_es`), commit 142890c.
 6. Mira las capturas de cómo queda: rama **capturas** de GitHub (tabletApp → Code → rama capturas) o en `CAMBIOS.md`.
 
 ## 1. Poner en marcha y probar (lo primero)
