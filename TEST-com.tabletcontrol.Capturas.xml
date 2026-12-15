@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabletcontrol.Capturas" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-15T20:19:58.774Z" hostname="runnervm5g69j" time="28.692">
+  <properties/>
+  <testcase name="diaClaro" classname="com.tabletcontrol.Capturas" time="15.168"/>
+  <testcase name="noche" classname="com.tabletcontrol.Capturas" time="6.581"/>
+  <testcase name="diaOscuro" classname="com.tabletcontrol.Capturas" time="6.606"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

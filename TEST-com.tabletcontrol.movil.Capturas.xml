@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.tabletcontrol.movil.Capturas" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-15T20:19:58.837Z" hostname="runnervm5g69j" time="28.144">
+  <properties/>
+  <testcase name="hoyOscuro" classname="com.tabletcontrol.movil.Capturas" time="14.102"/>
+  <testcase name="hoyClaro" classname="com.tabletcontrol.movil.Capturas" time="6.924"/>
+  <testcase name="cartera" classname="com.tabletcontrol.movil.Capturas" time="6.772"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
