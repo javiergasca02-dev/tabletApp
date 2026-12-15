@@ -1,0 +1,335 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+Calculating task graph as no cached configuration is available for tasks: assembleDebug
+> Task :app:generateDevDebugAssets UP-TO-DATE
+> Task :comun:preBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :comun:generateDebugAssets UP-TO-DATE
+> Task :comun:preDebugBuild UP-TO-DATE
+> Task :app:preDevDebugBuild UP-TO-DATE
+> Task :app:mergeDevDebugNativeDebugMetadata NO-SOURCE
+> Task :comun:processDebugNavigationResources
+> Task :app:generateDevDebugBuildConfig
+> Task :comun:generateDebugResources
+> Task :comun:packageDebugResources
+> Task :app:generateDevDebugResValues
+> Task :app:generateDevDebugResources
+> Task :app:packageDevDebugResources
+> Task :comun:javaPreCompileDebug
+> Task :app:javaPreCompileDevDebug
+> Task :comun:mergeDebugAssets
+> Task :app:processDevDebugNavigationResources
+> Task :app:mergeDevDebugAssets
+> Task :app:compressDevDebugAssets
+> Task :app:parseDevDebugLocalResources
+> Task :comun:parseDebugLocalResources
+> Task :comun:generateDebugRFile
+> Task :app:generateDevDebugRFile
+> Task :app:checkDevDebugDuplicateClasses
+> Task :app:desugarDevDebugFileDependencies
+> Task :app:generateDevDebugGlobalSynthetics
+> Task :comun:writeDebugAarMetadata
+> Task :app:checkDevDebugAarMetadata
+> Task :app:mapDevDebugSourceSetPaths
+> Task :app:compileDevDebugNavigationResources
+> Task :app:mergeDevDebugResources
+> Task :app:createDevDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDevDebug
+> Task :comun:extractDeepLinksDebug
+> Task :comun:processDebugManifest
+> Task :app:processDevDebugMainManifest
+> Task :app:processDevDebugManifest
+> Task :app:processDevDebugManifestForPackage
+> Task :comun:mapDebugSourceSetPaths
+> Task :comun:compileDebugLibraryResources
+> Task :app:processDevDebugResources
+> Task :app:mergeDevDebugJniLibFolders
+> Task :comun:mergeDebugJniLibFolders
+> Task :comun:mergeDebugNativeLibs NO-SOURCE
+> Task :comun:copyDebugJniLibsProjectOnly
+> Task :app:mergeDevDebugNativeLibs
+
+> Task :app:stripDevDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :app:validateSigningDevDebug
+> Task :app:writeDevDebugAppMetadata
+> Task :app:writeDevDebugSigningConfigVersions
+> Task :app:preV1DebugBuild UP-TO-DATE
+> Task :app:mergeV1DebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateV1DebugBuildConfig
+> Task :app:generateV1DebugResValues
+> Task :app:generateV1DebugResources
+> Task :app:packageV1DebugResources
+> Task :app:processV1DebugNavigationResources
+> Task :app:parseV1DebugLocalResources
+> Task :app:generateV1DebugRFile
+> Task :app:javaPreCompileV1Debug
+> Task :app:generateV1DebugAssets UP-TO-DATE
+> Task :app:mergeV1DebugAssets
+> Task :app:compressV1DebugAssets
+> Task :app:generateV1DebugGlobalSynthetics
+> Task :app:mergeExtDexDevDebug
+> Task :app:checkV1DebugDuplicateClasses
+> Task :app:desugarV1DebugFileDependencies
+> Task :app:l8DexDesugarLibDevDebug
+> Task :app:checkV1DebugAarMetadata
+> Task :app:mapV1DebugSourceSetPaths
+> Task :app:compileV1DebugNavigationResources
+> Task :app:mergeV1DebugResources
+> Task :app:createV1DebugCompatibleScreenManifests
+> Task :app:extractDeepLinksV1Debug
+> Task :app:processV1DebugMainManifest
+> Task :app:processV1DebugManifest
+> Task :app:processV1DebugManifestForPackage
+> Task :app:processV1DebugResources
+> Task :app:mergeV1DebugJniLibFolders
+> Task :app:mergeV1DebugNativeLibs
+
+> Task :app:stripV1DebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :app:validateSigningV1Debug
+> Task :app:writeV1DebugAppMetadata
+> Task :app:writeV1DebugSigningConfigVersions
+> Task :app:preV2DebugBuild UP-TO-DATE
+> Task :app:mergeV2DebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateV2DebugBuildConfig
+> Task :app:generateV2DebugResValues
+> Task :app:generateV2DebugResources
+> Task :app:packageV2DebugResources
+> Task :app:processV2DebugNavigationResources
+> Task :app:parseV2DebugLocalResources
+> Task :app:generateV2DebugRFile
+> Task :app:javaPreCompileV2Debug
+> Task :app:generateV2DebugAssets UP-TO-DATE
+> Task :app:mergeV2DebugAssets
+> Task :app:compressV2DebugAssets
+> Task :app:generateV2DebugGlobalSynthetics
+> Task :comun:compileDebugKotlin
+> Task :app:l8DexDesugarLibV1Debug
+> Task :app:checkV2DebugDuplicateClasses
+> Task :app:desugarV2DebugFileDependencies
+> Task :app:mergeExtDexV1Debug
+> Task :app:checkV2DebugAarMetadata
+> Task :app:mapV2DebugSourceSetPaths
+> Task :app:compileV2DebugNavigationResources
+> Task :app:mergeV2DebugResources
+> Task :app:createV2DebugCompatibleScreenManifests
+> Task :app:extractDeepLinksV2Debug
+> Task :app:processV2DebugMainManifest
+> Task :app:processV2DebugManifest
+> Task :app:processV2DebugManifestForPackage
+> Task :app:processV2DebugResources
+> Task :app:mergeV2DebugJniLibFolders
+> Task :app:mergeV2DebugNativeLibs
+
+> Task :app:stripV2DebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :app:validateSigningV2Debug
+> Task :app:writeV2DebugAppMetadata
+> Task :app:writeV2DebugSigningConfigVersions
+> Task :app:preV3DebugBuild UP-TO-DATE
+> Task :app:mergeV3DebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateV3DebugBuildConfig
+> Task :app:generateV3DebugResValues
+> Task :app:generateV3DebugResources
+> Task :app:packageV3DebugResources
+> Task :app:processV3DebugNavigationResources
+> Task :app:parseV3DebugLocalResources
+> Task :app:generateV3DebugRFile
+> Task :app:javaPreCompileV3Debug
+> Task :app:generateV3DebugAssets UP-TO-DATE
+> Task :app:mergeV3DebugAssets
+> Task :app:compressV3DebugAssets
+> Task :app:generateV3DebugGlobalSynthetics
+> Task :app:l8DexDesugarLibV2Debug
+> Task :app:checkV3DebugDuplicateClasses
+> Task :app:desugarV3DebugFileDependencies
+> Task :comun:compileDebugJavaWithJavac NO-SOURCE
+> Task :comun:bundleLibCompileToJarDebug
+> Task :app:mergeExtDexV2Debug
+> Task :comun:compressDebugJavaRes
+> Task :comun:bundleLibRuntimeToDirDebug
+> Task :app:l8DexDesugarLibV3Debug
+> Task :app:mergeLibDexDevDebug
+> Task :app:mergeExtDexV3Debug
+> Task :app:mergeLibDexV1Debug
+> Task :app:mergeLibDexV2Debug
+> Task :app:compileDevDebugKotlin
+> Task :app:compileV1DebugKotlin
+> Task :app:compressDevDebugJavaRes
+> Task :app:compileV2DebugKotlin
+> Task :app:mergeDevDebugJavaResource
+> Task :app:compressV1DebugJavaRes
+> Task :app:mergeV1DebugJavaResource
+> Task :app:compileV3DebugKotlin
+> Task :app:compressV2DebugJavaRes
+> Task :app:mergeV2DebugJavaResource
+> Task :app:compileV1DebugJavaWithJavac
+> Task :app:compileV2DebugJavaWithJavac
+> Task :app:compileDevDebugJavaWithJavac
+> Task :app:compileV3DebugJavaWithJavac
+> Task :app:mergeLibDexV3Debug
+> Task :app:checkV3DebugAarMetadata
+> Task :app:mapV3DebugSourceSetPaths
+> Task :app:compileV3DebugNavigationResources
+> Task :app:dexBuilderV1Debug
+> Task :app:mergeProjectDexV1Debug
+> Task :app:dexBuilderDevDebug
+> Task :app:mergeProjectDexDevDebug
+> Task :app:dexBuilderV2Debug
+> Task :app:mergeV3DebugResources
+> Task :app:createV3DebugCompatibleScreenManifests
+> Task :app:extractDeepLinksV3Debug
+> Task :app:processV3DebugMainManifest
+> Task :app:processV3DebugManifest
+> Task :app:processV3DebugManifestForPackage
+> Task :app:mergeProjectDexV2Debug
+> Task :app:processV3DebugResources
+> Task :app:packageV1Debug
+> Task :app:packageDevDebug
+> Task :app:createV1DebugApkListingFileRedirect
+> Task :app:assembleDevDebug
+> Task :app:assembleV1Debug
+> Task :app:createDevDebugApkListingFileRedirect
+> Task :app:compressV3DebugJavaRes
+> Task :app:mergeV3DebugJniLibFolders
+> Task :app:mergeV3DebugJavaResource
+> Task :app:mergeV3DebugNativeLibs
+> Task :app:validateSigningV3Debug
+> Task :app:writeV3DebugAppMetadata
+> Task :app:writeV3DebugSigningConfigVersions
+> Task :app:packageV2Debug
+> Task :app:createV2DebugApkListingFileRedirect
+> Task :app:assembleV2Debug
+> Task :comun:stripDebugDebugSymbols NO-SOURCE
+> Task :comun:copyDebugJniLibsProjectAndLocalJars
+
+> Task :app:stripV3DebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :comun:extractDeepLinksForAarDebug
+> Task :comun:mergeDebugGeneratedProguardFiles
+> Task :comun:mergeDebugConsumerProguardFiles
+> Task :comun:prepareDebugArtProfile
+> Task :comun:prepareLintJarForPublish
+> Task :comun:checkDebugAarMetadata
+> Task :comun:mergeDebugJavaResource
+> Task :movil:preBuild UP-TO-DATE
+> Task :movil:generateDevDebugAssets UP-TO-DATE
+> Task :movil:preDevDebugBuild UP-TO-DATE
+> Task :movil:mergeDevDebugNativeDebugMetadata NO-SOURCE
+> Task :movil:generateDevDebugBuildConfig
+> Task :movil:generateDevDebugResources
+> Task :comun:extractDebugAnnotations
+> Task :movil:packageDevDebugResources
+> Task :movil:processDevDebugNavigationResources
+> Task :movil:javaPreCompileDevDebug
+> Task :movil:parseDevDebugLocalResources
+> Task :comun:syncDebugLibJars
+> Task :movil:generateDevDebugRFile
+> Task :movil:mergeDevDebugAssets
+> Task :comun:bundleDebugAar
+> Task :comun:assembleDebug
+> Task :movil:compressDevDebugAssets
+> Task :movil:generateDevDebugGlobalSynthetics
+> Task :movil:checkDevDebugDuplicateClasses
+> Task :movil:desugarDevDebugFileDependencies
+> Task :movil:l8DexDesugarLibDevDebug
+> Task :app:dexBuilderV3Debug
+> Task :app:mergeProjectDexV3Debug
+> Task :movil:mergeLibDexDevDebug
+> Task :app:packageV3Debug
+> Task :app:createV3DebugApkListingFileRedirect
+> Task :app:assembleV3Debug
+> Task :app:assembleDebug
+> Task :movil:mapDevDebugSourceSetPaths
+> Task :movil:compileDevDebugNavigationResources
+> Task :movil:checkDevDebugAarMetadata
+> Task :movil:createDevDebugCompatibleScreenManifests
+> Task :movil:extractDeepLinksDevDebug
+> Task :movil:processDevDebugMainManifest
+> Task :movil:processDevDebugManifest
+> Task :movil:processDevDebugManifestForPackage
+> Task :movil:mergeDevDebugJniLibFolders
+> Task :movil:mergeDevDebugNativeLibs
+
+> Task :movil:stripDevDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :movil:validateSigningDevDebug
+> Task :movil:writeDevDebugAppMetadata
+> Task :movil:writeDevDebugSigningConfigVersions
+> Task :movil:preNormalDebugBuild UP-TO-DATE
+> Task :movil:mergeNormalDebugNativeDebugMetadata NO-SOURCE
+> Task :movil:generateNormalDebugBuildConfig
+> Task :movil:generateNormalDebugResources
+> Task :movil:packageNormalDebugResources
+> Task :movil:processNormalDebugNavigationResources
+> Task :movil:parseNormalDebugLocalResources
+> Task :movil:generateNormalDebugRFile
+> Task :movil:mergeDevDebugResources
+> Task :movil:processDevDebugResources
+> Task :movil:javaPreCompileNormalDebug
+> Task :movil:generateNormalDebugAssets UP-TO-DATE
+> Task :movil:mergeNormalDebugAssets
+> Task :movil:compressNormalDebugAssets
+> Task :movil:generateNormalDebugGlobalSynthetics
+> Task :movil:l8DexDesugarLibNormalDebug
+> Task :movil:checkNormalDebugDuplicateClasses
+> Task :movil:desugarNormalDebugFileDependencies
+> Task :movil:mergeExtDexDevDebug
+> Task :movil:mergeLibDexNormalDebug
+> Task :movil:checkNormalDebugAarMetadata
+> Task :movil:mapNormalDebugSourceSetPaths
+> Task :movil:compileNormalDebugNavigationResources
+> Task :movil:mergeNormalDebugResources
+> Task :movil:createNormalDebugCompatibleScreenManifests
+> Task :movil:extractDeepLinksNormalDebug
+> Task :movil:processNormalDebugMainManifest
+> Task :movil:processNormalDebugManifest
+> Task :movil:processNormalDebugManifestForPackage
+> Task :movil:processNormalDebugResources
+> Task :movil:mergeNormalDebugJniLibFolders
+> Task :movil:mergeNormalDebugNativeLibs
+
+> Task :movil:stripNormalDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :movil:validateSigningNormalDebug
+> Task :movil:writeNormalDebugAppMetadata
+> Task :movil:writeNormalDebugSigningConfigVersions
+> Task :movil:compileDevDebugKotlin
+> Task :movil:compressDevDebugJavaRes
+> Task :movil:mergeDevDebugJavaResource
+> Task :movil:compileDevDebugJavaWithJavac
+> Task :movil:mergeExtDexNormalDebug
+> Task :movil:dexBuilderDevDebug
+> Task :movil:mergeProjectDexDevDebug
+> Task :movil:compileNormalDebugKotlin
+> Task :movil:compressNormalDebugJavaRes
+> Task :movil:mergeNormalDebugJavaResource
+> Task :movil:packageDevDebug
+> Task :movil:assembleDevDebug
+> Task :movil:compileNormalDebugJavaWithJavac
+> Task :movil:createDevDebugApkListingFileRedirect
+> Task :movil:dexBuilderNormalDebug
+> Task :movil:mergeProjectDexNormalDebug
+> Task :movil:packageNormalDebug
+> Task :movil:assembleNormalDebug
+> Task :movil:assembleDebug
+> Task :movil:createNormalDebugApkListingFileRedirect
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797365952078.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/tabletApp/tabletApp/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 4s
+267 actionable tasks: 267 executed
+Configuration cache entry stored.
